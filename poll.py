@@ -1,5 +1,5 @@
 import re
-
+#NOTE extract text for count.
 #Gets Messages which are polls
 polls=data.loc[data.type=="POLL"]
 pollcount=len(polls)
