@@ -36,28 +36,18 @@ def to_pd(txtfile,group):
                     elif "This message was deleted."==text or "You deleted this message."==text:
                         message.append('')
                         chattype.append('TEXT')
-                    elif "Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them." in chat\
-                     or "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. Learn more." in chat\
-                    or chat.split()[-4:]=="changed the group description".split()\
-                    or "created group “" in chat\
-                    or "changed this group's settings" in chat\
-                    or chat.split()[-2:]=='added you'.split()\
-                    or "changed the group name to “" in chat\
-                    or f"added {user[-1]}" in chat:
-                        user[-1]="System"
-                        message.append(text)
-                        chattype.append("LOG")
-                        if "created group “" in chat or "changed the group name to “"in chat:
-                            group=chat[chat.index('“')+1:chat.index('”')]
-                        continue
                     else:
                         message.append(text)
                         chattype.append('TEXT')
                 else:
-                    # if 'OPTION:' not in chat: <-- that was for filtering out polls
                     message[-1]+=chat
                 #ends here
             chats.close()
+            table=df({'user':user,'type':chattype,"msg":message,"d&t":dandt})
+            group=table.iloc[0]['user'] # Technically I don't need this for Android exports... right?
+            if table.user.nunique()>2:
+                table.loc[table.user==table.iloc[0]['user'],'user']='System'
+                table.loc[table.user=='System','type']='LOG'
         else:
             for chat in chatlist:
                 if android.match(chat):
@@ -78,27 +68,15 @@ def to_pd(txtfile,group):
                         message.append(text)
                         chattype.append("TEXT")
                 else: 
-                    #First conditional is for older ver
-                    # and there is a problem for added ...
-                    # if "Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them." in chat \
-                    # or "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. Learn more." in chat\
-                    # or chat.split()[-4:]=="changed the group description".split() \
-                    # or "created group “" in chat \
-                    # or "changed this group's settings" in chat \
-                    # or chat.split()[-2:]=='added you'.split() \
-                    # or "changed the group name to “" in chat \
-                    # or f"added {user[-1]}" in chat:
                     if system.match(chat):
                         user.append("System")
                         dandt.append(datetime.datetime.strptime(chat[:17], "%d/%m/%Y, %H:%M"))
                         message.append(chat[chat.index('-')+2:])
                         chattype.append("LOG")
-                        if "created group “" in chat or "changed the group name to “"in chat:
-                            group=chat[chat.index('“')+1:chat.index('”')]
                         continue
                     else:
                         message[-1]+=chat
             chats.close()
+            table=df({'user':user,'type':chattype,"msg":message,"d&t":dandt})
     #Table filter
-    table=df({'user':user,'type':chattype,"msg":message,"d&t":dandt})
     return table,group
