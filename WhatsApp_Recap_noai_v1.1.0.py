@@ -3,15 +3,10 @@
 #Tapping the overall recap button now resets the settings without the need to press the save settings
 # Added Year count graph
 # Program will stop if nothing happens on that day
-#bug1 floating numbers in bar graph with small values (fixed)
-#bug2 repeated long message not counted(resolved)
-#bug3 Count of message is still wrong (resolved)
-#bug4 longest messages get out of box(resolved)
 #bug5 if no messages are sent on a specific time range, error would be thrown
 #bug6 Long words (resolved)
 #font be wonk
 
-#Have image be on toplevel than photos (Nevermind)
 #Added Summarizer
 #add warnings
 #add bump chart for frequency of words?
@@ -63,23 +58,23 @@ def fontwrap(font,text,paragraphs):
     placeholder=""
     for i in text:
         if len(wrappedtext.splitlines())==paragraphs-1:
-            placeholder="..."
+            placeholder="..." # For effect in the final line
         if len(wrappedtext.splitlines())>=paragraphs:
             break
         else:
             if font.getlength(line+i+placeholder)<=719 and i != "\n":
-                line+=i
+                line+=i #Continue adding if there's still space
             elif i=="\n":
                 wrappedtext+=line+"\n"
-                line=""
+                line="" #start newline at newline. This also means no ... if it cuts off at \n
             else:
-                wrappedtext+=line[:line.rfind(" ")]+placeholder+"\n"
+                wrappedtext+=line[:line.rfind(" ")]+placeholder+"\n" #Oh, this automatically backspaces the last line if there isn't a space
                 if line.rfind(" ")==-1:
                     line=i
                 else:
                     line=line[line.rfind(" ")+1:]+i
     if len(wrappedtext.splitlines())<paragraphs:
-        wrappedtext+=line
+        wrappedtext+=line # To add the last line in in the case it does not extend beyond 3 para
     return wrappedtext
 myappid = 'mycompany.myproduct.subproduct.version' # arbitrary string
 try:
@@ -140,6 +135,7 @@ def massrecap():
     global txtfile,finalbg
     txtfilecopy=txtfile
     for i in txtfilecopy:
+    #TODO Add progress bar
         txtfile=i
         recapfunc()
         finalbg.save(f"{group} Whatsapp Recap.png")
@@ -150,7 +146,7 @@ def massrecap():
 # #main code below
 @errorcatcher
 def recapfunc():
-    global txtfile,complete,bg,bg2,finalbg,group,recapyear,recapmonth,recapday,recaphour,listofyears,listofhour,listofdays,table,AI,filteredtextstring
+    global txtfile,complete,bg,bg2,finalbg,group,recapyear,recapmonth,recapday,recaphour,listofyears,listofhour,listofdays,table,filteredtextstring
     # To get fonts from fonts folder only so fonts won't be a problem across systems
     complete.config(text='Starting Recap...') # Threading done! Msg1
     complete.grid(row=5,column=0)
@@ -171,22 +167,22 @@ def recapfunc():
     min=[]
     user=[]
     message=[]
-    group=txtfile[-txtfile[::-1].index('/'):].replace('WhatsApp Chat with ','').replace('.txt','')
+    group=re.findall('WhatsApp Chat with (.+)\.txt$',txtfile)[0]
     monthname={'01': 'January', '02': 'February', '03': 'March', '04': 'April', '05': 'May', '06': 'June', '07': 'July', '08': 'August', '09': 'September', '10': 'October', '11': 'November', '12': 'December'}
     timename=['12AM','1AM', '2AM', '3AM', '4AM', '5AM', '6AM', '7AM', '8AM', '9AM', '10AM', '11AM', '12PM', '1PM', '2PM', '3PM', '4PM', '5PM', '6PM', '7PM', '8PM', '9PM', '10PM', '11PM']
     datename=['Monday','Tuesday','Wednesday',"Thursday","Friday","Saturday","Sunday"]
     timedict={j:i for i,j in zip(listofhour,timename)}
     table,group=to_pd(txtfile,group)
     #input validation
-    if not group:
+    if not group: #The input val takes place in WA2PD
         complete.config(text=f"This file is invalid")
         complete.grid(row=5,column=0)
     # Prevents impossible dates from entering
     if recapmonth.get()!="All" and recapday.get()!="All":
+        recapmonthnum=int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]) # TO obtain the month number easily
         try:
-            datetime.datetime(2024,int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]),int(recapday.get()))
-            if recapyear.get()!= "All":
-                if datetime.datetime(int(recapyear.get()),int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]),int(recapday.get())) > datetime.datetime.now():
+            if recapyear.get()!= "All": #TODO make recap month into number instead of name to get rid of this monstrosity
+                if datetime.datetime(int(recapyear.get()),recapmonthnum,int(recapday.get())) > datetime.datetime.now():
                     complete.config(text=f"The date does not exist... Yet") #Not going to bother about month or hour
                     complete.grid(row=5,column=0)
                     return
@@ -238,7 +234,7 @@ def recapfunc():
                 if recapyear.get()!='All':
                     filteredtable=filteredtable.loc[(table['d&t'].dt.year>=int(recapyear.get()))&(table['d&t'].dt.year<=int(recapyear2.get()))]
                 elif recapmonth.get()!='All':
-                    filteredtable=filteredtable.loc[(table['d&t'].dt.month>=int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]))&(table['d&t'].dt.month<=int(list(monthname.keys())[list(monthname.values()).index(recapmonth2.get())]))]
+                    filteredtable=filteredtable.loc[(table['d&t'].dt.month>=recapmonthnum)&(table['d&t'].dt.month<=int(list(monthname.keys())[list(monthname.values()).index(recapmonth2.get())]))]
                 elif recapday.get()!="All":
                     filteredtable=filteredtable.loc[(table['d&t'].dt.day>=int(recapday.get()))&(table['d&t'].dt.day<=int(recapday2.get()))]
                 elif recaphour.get()!='All':
@@ -260,7 +256,7 @@ def recapfunc():
                             dfmerge.append(filteredtable.loc[(table['d&t'].dt.floor('d')>=f"{y}-{recapmonth.get()}-{recapday.get()}")&(table['d&t'].dt.floor('d')<=f"{y}-{recapmonth2.get()}-{recapday2.get()}")])
                         filteredtable=concat(dfmerge)
                     else:
-                        filteredtable=filteredtable.loc[(table['d&t'].dt.month>=int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]))&(table['d&t'].dt.month<=int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())]))]
+                        filteredtable=filteredtable.loc[(table['d&t'].dt.month>=recapmonthnum)&(table['d&t'].dt.month<=recapmonthnum)]
                         filteredtable=filteredtable.loc[(table['d&t'].dt.hour>=int(recaphour.get()))&(table['d&t'].dt.hour<=int(recaphour2.get()))]
                 else:
                     filteredtable=filteredtable.loc[(table['d&t'].dt.day>=int(recapday.get()))&(table['d&t'].dt.day<=int(recapday2.get()))]
@@ -286,13 +282,14 @@ def recapfunc():
         if recapyear.get()!="All":
             filteredtable=filteredtable.loc[table['d&t'].dt.year==int(recapyear.get())]
         if recapmonth.get()!="All":
-            filteredtable=filteredtable.loc[table['d&t'].dt.month==int(list(monthname.keys())[list(monthname.values()).index(recapmonth.get())])]
+            filteredtable=filteredtable.loc[table['d&t'].dt.month==recapmonthnum]
         if recapday.get()!="All":
             filteredtable=filteredtable.loc[table['d&t'].dt.day==int(recapday.get())]
         if recaphour.get()!="All":
             filteredtable=filteredtable.loc[table['d&t'].dt.hour==int(timedict[recaphour.get()])]
     if recapname.get()!="All":
-        namerank=user=chainrank=filteredtable["user"].to_list()
+        #saved for comparison
+        namerank=chainrank=filteredtable["user"].to_list()
         msglenrank=[len(i) for i in filteredtable["msg"].to_list()]
         emojirank=sum(len(e.emoji_list(i)) for i in filteredtable["msg"].to_list())
         mediarank=len(filteredtable.loc[filteredtable['type'].str.contains('MEDIA')])
@@ -313,8 +310,7 @@ def recapfunc():
         complete.config(text=f"There's Nothing to recap here.")
         complete.grid(row=5,column=0)
         return
-    # print(table.loc[tonum(table["month"])==1])
-    filteredtextstring="".join(f"{u}:{m}\n" for u, m in zip(user,message))
+    filteredtextstring="".join(f"{u}:{m}\n" for u, m in zip(user,message))# Redundant?
 
     msglen=[len(i) for i in message]
     complete.config(text='Creating graphs...') # Threading done! Msg2
@@ -325,6 +321,7 @@ def recapfunc():
     def piebar(title, piedata,bardatax,bardatay,xlabel,ylabel):
         global group
         plt.rcParams.update({'font.size': 15})
+        plt.rc('axes',labelsize=30)
         fig,(pie,bar)=plt.subplots(1,2,figsize=(20,10))
         fig.suptitle(group+' '+title,fontsize=40)
         pie.pie(piedata, autopct='%1.1f%%',pctdistance=1.1,startangle=90,counterclock=False)
@@ -443,8 +440,6 @@ def recapfunc():
         chaindict[currname]=currchainlen
         userchaininfo=chainend-1 #saved for later
     chaindict=dict(sorted(chaindict.items(), key=lambda item: item[1],reverse=True))
-    # print(message[chainend-maxchainlen:chainend])
-    # print(message[chainend-1])
     #chain graph
     plt.clf()
     fig,ax=plt.subplots(figsize=(20,10))
@@ -461,15 +456,25 @@ def recapfunc():
     linklist=re.findall(r"(?:(?:https?):\/\/(?:www\.)?)?[a-zA-Z0-9@-]{2,256}\.[a-z]{2,6}\b[-a-zA-Z0-9@:%_\+.~#?&//=]*",' '.join(message)) # for all intents and purposes, this would work :sad:
     #still have to filter because regex is not complete.
     linklist=list(filter(lambda x: '@' not in x,linklist))
+    # Filter out invalid top level domains for accuracy
+    with open('tlds-alpha-by-domain.txt', 'r') as f:
+        tld=f.read().splitlines()
+
+    #TODO Count total number of links too. Wonder why I forgot that
     #Remember to convert to set later to count uniques links, unique subdomains,unique domains
+    validlinklist=[]
     subdomaindict={}
     for i in linklist:
         subdomain=re.search(r"[\w|\d]+\.?[\w|\d]+\.[\w|\d]+",i.lower())
         if subdomain:
-            if subdomain.group() in subdomaindict:
-                subdomaindict[subdomain.group()]+=1
-            else:
-                subdomaindict[subdomain.group()]=1
+            # Filter out invalid top level domains for accuracy
+            if subdomain.group()[subdomain.group().rfind('.')+1:].upper() in tld:
+                validlinklist.append(i)
+                if subdomain.group() in subdomaindict:
+                    subdomaindict[subdomain.group()]+=1
+                else:
+                    subdomaindict[subdomain.group()]=1
+    linklist=validlinklist
     domaindict={}
     for i in subdomaindict.keys():
         domain=re.search(r"(?:[\w|\d]+\.)?([\w|\d]+\.[\w|\d]+)",i)
@@ -493,6 +498,7 @@ def recapfunc():
     plt.close()
 
     def bargraph(xdata,ydata,title,xlabel,ylabel,width=10,barlabel=True):
+        plt.rc('axes',labelsize=15)
         fig,ax=plt.subplots(figsize=(width,5))
         # for index, value in enumerate(ydata):
         #     plt.text(index,value+1,str(value),ha='center')
@@ -535,17 +541,27 @@ def recapfunc():
     hfy=deets[lst.index(max(lst))]
     messageperyear=bargraph(deets,lst,"Messages per year",'Year',"Messages")
 
+    # I need better organisation skill 
+    lst.clear()
+    for i in datename:
+        lst.append(dateofweek.count(i))
+    hfd=datename[lst.index(max(lst))]
+    messageperdow=bargraph(datename,lst,"Messages per Day of Week",'Day of Week',"Messages")
+    plt.rc('axes',labelsize=30) # reset to big
+
     #wordcloud
     wordlist=[]
     wordfreq={}
     for i in message:
         for j in i.lower().translate(str.maketrans(dict.fromkeys(punc))).split():
             wordlist.append(j) #removes punctuations
+    emojidata=set(e.EMOJI_DATA)
     for i in wordlist:
-        if i in wordfreq and i not in wc.STOPWORDS and not any(k in i for k in e.EMOJI_DATA) and not i.isnumeric(): #oops, might take longer now
+        if i in wordfreq : 
             wordfreq[i]+=1
         else:
-            wordfreq[i]=1
+            if i not in wc.STOPWORDS and not any(k in emojidata for k in i ) and not i.isnumeric():#oops, might take longer now
+                wordfreq[i]=1
     wordfreq=dict(sorted(wordfreq.items(), key=lambda item: item[1],reverse=True))
     while len(wordfreq)>10:
         wordfreq.popitem()
@@ -564,12 +580,6 @@ def recapfunc():
     fig.canvas.draw()
     wc1=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
 
-    # I need better organisation skill
-    lst.clear()
-    for i in datename:
-        lst.append(dateofweek.count(i))
-    hfd=datename[lst.index(max(lst))]
-    messageperdow=bargraph(datename,lst,"Messages per Day of Week",'Day of Week',"Messages")
     # Time to put the media category to good use
     media=filteredtable.loc[filteredtable['type'].str.contains('MEDIA')]
     mediacount=len(media)
@@ -1022,19 +1032,7 @@ def showinstructions():
     ,justify='left',font=(canvafont,15),fg='#0fd012')
     Instructions_heading.grid()
     Instructions.grid()
-# Instructionsshowing=False
-# def showinstructions():
-#     global Instructions_heading, Instructions,Instructionsshowing,Instructbutton
-#     if not Instructionsshowing:
-#         Instructions_heading.grid(row=10,column=1,columnspan=4)
-#         Instructions.grid(row=11,column=1,columnspan=4)
-#         Instructbutton.config(text='Hide Instructions')
-#         Instructionsshowing=True
-#     else:
-#         Instructions_heading.grid_remove()
-#         Instructions.grid_remove()
-#         Instructbutton.config(text='Show Instructions')
-#         Instructionsshowing=False
+
 Instructbutton=tk.Button(root,text='Show Instructions',command=showinstructions)
 Instructbutton.grid(row=9,column=1,columnspan=4)
 
