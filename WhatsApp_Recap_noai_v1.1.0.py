@@ -420,7 +420,7 @@ def recapfunc():
     ax.bar_label(ax.containers[0], label_type='edge')
     ax.set_xlabel('Longest Streak')
     ax.set_ylabel('User')
-    ax.set_title('Longest streak per user',fontsize=30)
+    ax.set_title('Longest streak per user',fontsize=60)
     ax.invert_yaxis()
     fig.canvas.draw()
     streakgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
@@ -447,7 +447,7 @@ def recapfunc():
     ax.bar_label(ax.containers[0], label_type='edge')
     ax.set_xlabel('Longest uninterrupted chain length')
     ax.set_ylabel('User')
-    ax.set_title('Longest uninterrupted chain per user',fontsize=30)
+    ax.set_title('Longest uninterrupted chain per user',fontsize=60)
     ax.invert_yaxis()
     fig.canvas.draw()
     chaingraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
@@ -491,7 +491,7 @@ def recapfunc():
     ax.bar_label(ax.containers[0], label_type='edge')
     ax.set_xlabel('Domain Frequency')
     ax.set_ylabel('Domain')
-    ax.set_title('Frequently linked Domains 🌐',fontsize=30)
+    ax.set_title('Frequently linked Domains 🌐',fontsize=60)
     ax.invert_yaxis()
     fig.canvas.draw()
     urlgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
@@ -569,7 +569,7 @@ def recapfunc():
     wordcloud=wc.WordCloud(font_path=kaiti,width=800, height=400,background_color='white',max_words=100,color_func=lambda *args, **kwargs: (15,208,17)).generate((" ").join(message))
     plt.clf()
     fig,(wcld,bar)=plt.subplots(1,2,figsize=(20,10))
-    fig.suptitle(group+' WordCloud',fontsize=30)
+    fig.suptitle(group+' WordCloud',fontsize=60)
     wcld.imshow(wordcloud)
     wcld.axis("off")
     bar.barh(list(wordfreq.keys())[::-1],list(wordfreq.values())[::-1],color=(15/255,208/255,17/255))
@@ -621,7 +621,7 @@ def recapfunc():
     ax.bar_label(ax.containers[0], label_type='edge')
     ax.set_xlabel('Emoji Frequency')
     ax.set_ylabel('Emoji')
-    ax.set_title('Frequently used emojis',fontsize=30)
+    ax.set_title('Frequently used emojis',fontsize=60)
     ax.invert_yaxis()
     for i,j in enumerate(list(emodict.keys())[:10]):
         getemoji = plt.imread(imoj.get_img_path(j))
@@ -648,29 +648,68 @@ def recapfunc():
     Image.Image.paste(sentirecapimg,bg,(0,2245))
     rcap=ImageDraw.Draw(recapimg)
     sentircap=ImageDraw.Draw(sentirecapimg)
-    # Chinese text and length giving me problems :/ NOTE: probably try noto font?
-    # Try combining Canva with Kaiti and (arial with kaiti) Segoe ui?
     def drawtext (pos,text,size,align="left",surface=rcap):
         global bg
         bfont=ImageFont.truetype(canvafont,150)
         sfont=ImageFont.truetype(canvafont,50)
         cfont=ImageFont.truetype(kaiti,50)
-        msgfont=ImageFont.truetype(arial,35)
+        msgfont=ImageFont.truetype(arial,30)
         cmsgfont=ImageFont.truetype(resource_path('fonts/msyh.ttc'),30) #Looks better when it's not light    
         timefont=ImageFont.truetype(arial,20)
         ctimefont=ImageFont.truetype(kaiti,20)
+        efont=ImageFont.truetype(resource_path('fonts/apple48.ttf'),48)
         w,h=pos
+        oriw=w
         if size=='big':
             _,_,w1,_=surface.textbbox((0,0),text,font=bfont,align=align)
             surface.text(((1588-w1)/2+w,h), text, fill=(15,208,17), font=bfont,stroke_width=10, stroke_fill='white',align=align)
-        elif size=='small' and text.isascii():
-            _,_,w1,_=surface.textbbox((0,0),text,font=sfont,align=align)
-            surface.text(((1588-w1)/2+w,h), text, fill=(15,208,17), font=sfont,stroke_width=3, stroke_fill='white',align=align)
+        elif size=='small':# and text.isascii():
+            h1=h
+            _,_,offset,_=surface.textbbox((0,0),text,font=sfont,align=align)
+            for i in e.analyze(text, non_emoji=True):
+                i=i.chars
+                if i=='\n':
+                    w=oriw
+                    h=h1
+                elif i.isascii():
+                    font = sfont
+                elif i in e.EMOJI_DATA:
+                    font = efont
+                    _,_,w1,h1=surface.textbbox((w,h),i,font=font)
+                    surface.text(((1588-offset)/2+w, h), i, font=font, fill=(15,208,17),embedded_color=True)
+                    w=w1
+                    continue
+                else:
+                    font = cfont
+                _,_,w1,h1=surface.textbbox((w,h),i,font=font)
+                surface.text(((1588-offset)/2+w, h), i, font=font, fill=(15,208,17), stroke_width=3, stroke_fill='white',embedded_color=True)
+                w=w1
+            # _,_,w1,_=surface.textbbox((0,0),text,font=sfont,align=align)
+            # surface.text(((1588-w1)/2+w,h), text, fill=(15,208,17), font=sfont,stroke_width=3, stroke_fill='white',align=align)
         elif size=='msg':
-            if text.isascii():
-                surface.text((w,h), fontwrap(msgfont,text,3),fill='black', font=msgfont,align=align)
-            else:
-                surface.text((w,h), fontwrap(cmsgfont,text,3),fill='black', font=cmsgfont,align=align)
+            h1=h
+            for i in e.analyze(fontwrap(cmsgfont,text,3), non_emoji=True): #I'll just ignore the overflow... It's probably good enough
+                i=i.chars
+                if i=='\n':
+                    w=oriw
+                    h=h1+3
+                elif i.isascii():
+                    font = msgfont
+                elif i in e.EMOJI_DATA:
+                    font = efont
+                    _,_,w1,h1=surface.textbbox((w,h),i,font=font)
+                    surface.text((w, h-18), i, font=font ,fill='black',embedded_color=True)
+                    w=w1
+                    continue
+                else:
+                    font = cmsgfont
+                _,_,w1,h1=surface.textbbox((w,h),i,font=font)
+                surface.text((w, h), i, font=font ,fill='black',embedded_color=True)
+                w=w1
+            # if text.isascii():
+            #     surface.text((w,h), fontwrap(msgfont,text,3),fill='black', font=msgfont,align=align)
+            # else:
+            #     surface.text((w,h), fontwrap(cmsgfont,text,3),fill='black', font=cmsgfont,align=align)
         elif size=='time':
             surface.text((w,h), text,fill='grey', font=timefont,align=align)
         elif size=='name':
