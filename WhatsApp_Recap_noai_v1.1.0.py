@@ -62,7 +62,7 @@ def fontwrap(font,text,paragraphs):
         if len(wrappedtext.splitlines())>=paragraphs:
             break
         else:
-            if font.getlength(line+i+placeholder)<=719 and i != "\n":
+            if font.getlength(line+i+placeholder)+e.emoji_count(line+i)*48<=719 and i != "\n":
                 line+=i #Continue adding if there's still space
             elif i=="\n":
                 wrappedtext+=line+"\n"
@@ -692,12 +692,12 @@ def recapfunc():
                 i=i.chars
                 if i=='\n':
                     w=oriw
-                    h=h1+3
+                    h=h1+12
                 elif i.isascii():
                     font = msgfont
                 elif i in e.EMOJI_DATA:
                     font = efont
-                    _,_,w1,h1=surface.textbbox((w,h),i,font=font)
+                    _,_,w1,_=surface.textbbox((w,h),i,font=font)
                     surface.text((w, h-18), i, font=font ,fill='black',embedded_color=True)
                     w=w1
                     continue
@@ -795,7 +795,15 @@ def recapfunc():
         except IndexError:
             drawtext((2188,500),f"Zilch, None,\nNIL, NULL,\n0 emojis.",'small',"center")
         recapimg.paste(streakgraph.resize((1100,550)),(1588,1100))
-        drawtext((2138,1100),f"{list(longeststreaks.keys())[0]} \n HELD the\nLONGEST\nDAILY\nSTREAK\nFrom:\n{list(longeststreaks.values())[0]['streakrange'][0].strftime('%Y-%m-%d %H:%M')}\nto\n{list(longeststreaks.values())[0]['streakrange'][1].strftime('%Y-%m-%d %H:%M')}",'small',"center")
+        drawtext((2138,1100),f"{list(longeststreaks.keys())[0]}",'small',"center")
+        drawtext((2138,1150),f"HELD the",'small',"center") #Thanks past me! I can just ignore the problem now :D
+        drawtext((2138,1200),f"LONGEST",'small',"center")
+        drawtext((2138,1250),f"DAILY",'small',"center")
+        drawtext((2138,1300),f"STREAK",'small',"center")
+        drawtext((2138,1350),f"From:",'small',"center")
+        drawtext((2138,1400),f"{list(longeststreaks.values())[0]['streakrange'][0].strftime('%Y-%m-%d %H:%M')}",'small',"center")
+        drawtext((2138,1450),f"to",'small',"center")
+        drawtext((2138,1500),f"{list(longeststreaks.values())[0]['streakrange'][1].strftime('%Y-%m-%d %H:%M')}",'small',"center")
         try:
             drawtext((2188,2880),f"{list(mediausers.keys())[0]} \nDelivered \nMOST of \nthe media",'small',"center")
         except:
@@ -846,17 +854,20 @@ def recapfunc():
     #sentiment/linguistics section
     drawtext((500,0),"Here's a \nwordcloud of all the \nconversations","small","center",surface=sentircap)
     sentirecapimg.paste(wc1.resize((1000,500)),(0,0))
-    drawtext((500,500),"Here's a \ngraph of the TOP emojis \nused","small","center",surface=sentircap)
+    drawtext((500,500),"Here's a","small","center",surface=sentircap)
+    drawtext((500,550),"graph of the TOP emojis","small","center",surface=sentircap)
+    drawtext((500,600),"used","small","center",surface=sentircap)
     sentirecapimg.paste(emograph.resize((1000,500)),(0,500))
     drawline(1000,sentircap)
     drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=sentircap) #Which has some problems
-    wordlist=set()
+    wordlist=set() # NOTE to self, figure out how to define this
     for i in message:
         for j in i.lower().split():
             if not any(l in j for l in [".com","http"]) and not any(d.isdigit() for d in j ):
                 wordlist.add(j)
     wordlist=sorted(sorted(list(wordlist)),key=len,reverse=True)
-    drawtext((-400,1100),"The TOP 3 \nlongest words used are:","small","center",surface=sentircap)
+    drawtext((-400,1100),"The TOP 3","small","center",surface=sentircap)
+    drawtext((-400,1150),"longest words used are:","small","center",surface=sentircap)
     for index, word in enumerate(wordlist[:3]):
         if len(word)>20:
             wordlist[index]=word[:20]+"..."
@@ -865,30 +876,49 @@ def recapfunc():
             sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(canvafont,50),stroke_width=10, stroke_fill='white')
         else:
             sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(kaiti,30),stroke_width=10, stroke_fill='white')
-    drawtext((400,1100),f"There is a total of \n{len(wordlist)} \nUNIQUE words used\n(excluding links or numbers)","small","center",surface=sentircap)
+    drawtext((400,1100),f"There is a total of","small","center",surface=sentircap)
+    drawtext((400,1150),f"{len(wordlist)}","small","center",surface=sentircap)
+    drawtext((400,1200),f"UNIQUE words used","small","center",surface=sentircap)
+
     # I'm just going to count unique characters
-    charlist=[]
+    chardict={}
+    uniquechar=0
     punccount=0
     for i in message:
         for c in i:
-            if c not in charlist:
-                charlist.append(c)
+            if c in chardict:
+                chardict[c]+=1
+            else:
+                chardict[c]=1
+                uniquechar+=1
             if c in punc:
                 punccount+=1
-
-    drawtext((1200,1100),f"There is a total of \n{len(charlist)} \nUNIQUE characters used","small","center",surface=sentircap)
-    drawtext((2000,1100),f"There is a total of \n{punccount} \npunctuations used","small","center",surface=sentircap)
+    chardict=dict(sorted(chardict.items(),key=lambda x: x[1]))
+    print(chardict)
+    drawtext((1200,1100),f"There is a total of","small","center",surface=sentircap)
+    drawtext((1200,1150),f"{uniquechar}","small","center",surface=sentircap) # COngrats, You gave yourself a new BUG! 
+    drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=sentircap)    
+    drawtext((1200,1250),f"The most unique ones (excluding emojis) are:",'small', 'center', surface=sentircap)   
+    for i, c in enumerate(list(filter(lambda x: not e.is_emoji(x),chardict))[:3]):
+        drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=sentircap)  
+    drawtext((2000,1100),f"There is a total of","small","center",surface=sentircap)
+    drawtext((2000,1150),f"{punccount}","small","center",surface=sentircap)
+    drawtext((2000,1200),f"punctuations used","small","center",surface=sentircap)
     drawline(1500,sentircap)
     #chain stuff
     if recapname.get() =="All":
         sentirecapimg.paste(chaingraph.resize((1200,600)),(1588,0))
-        drawtext((2188,0),f"{list(chaindict.keys())[0]}\nHad the \nLONGEST\n CONSECUTIVE\n message chain","small","center",surface=sentircap)
+        drawtext((2188,0),f"{list(chaindict.keys())[0]}\nHad the \n LONGEST\n CONSECUTIVE\n message chain","small","center",surface=sentircap)
         drawtext((1588,600),f"{list(chaindict.keys())[0]}'s chain started on {daytime[chainend-maxchainlen]}","small","center",surface=sentircap)
         sentircap.rounded_rectangle((50+1588,750,1588+1588/2,900),fill=(217,253,211),radius=10)
         sentircap.rounded_rectangle((50+1588+1588/2,750,1588*2,900),fill=(217,253,211),radius=10)
+        if message[chainend-maxchainlen]=='':
+            drawtext((75+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
         drawtext((75+1588,770),message[chainend-maxchainlen],'msg',surface=sentircap)
         drawtext((75+1588,750),f"~{user[chainend-1]}",'name','center',surface=sentircap)
         drawtext((1588/2-55+1588,750+150),f'{hr[chainend-maxchainlen]}:{min[chainend-maxchainlen]}','time','center',surface=sentircap)
+        if message[chainend-1]=='':
+            drawtext((75+1588+1588/2,770),'<MEDIA OMITTED>','msg',surface=sentircap)
         drawtext((75+1588+1588/2,770),message[chainend-1],'msg',surface=sentircap)
         drawtext((75+1588+1588/2,750),f"~{user[chainend-1]}",'name','center',surface=sentircap)
         drawtext((1588-55+1588,750+150),f'{hr[chainend-1]}:{min[chainend-1]}','time','center',surface=sentircap)
@@ -899,9 +929,13 @@ def recapfunc():
         drawtext((1588,600),f"{recapname.get()}'s chain started on {dateclone.to_list()[userchaininfo-chaindict[recapname.get()]]}","small","center",surface=sentircap)
         sentircap.rounded_rectangle((50+1588,750,1588+1588/2,900),fill=(217,253,211),radius=10)
         sentircap.rounded_rectangle((50+1588+1588/2,750,1588*2,900),fill=(217,253,211),radius=10)
+        if messageclone[chainend-maxchainlen]=='':
+            drawtext((75+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
         drawtext((75+1588,770),messageclone[chainend-maxchainlen],'msg',surface=sentircap)
         drawtext((75+1588,750),f"~{recapname.get()}",'name','center',surface=sentircap)
         drawtext((1588/2-55+1588,750+150),f'{dateclone.dt.strftime("%H").to_list()[chainend-maxchainlen]}:{dateclone.dt.strftime("%M")[chainend-maxchainlen]}','time','center',surface=sentircap)
+        if messageclone[chainend-1]:
+            drawtext((75+1588+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
         drawtext((75+1588+1588/2,770),messageclone[chainend-1],'msg',surface=sentircap)
         drawtext((75+1588+1588/2,750),f"~{recapname.get()}",'name','center',surface=sentircap)
         drawtext((1588-55+1588,750+150),f'{dateclone.dt.strftime("%H").to_list()[chainend-1]}:{dateclone.dt.strftime("%M")[chainend-1]}','time','center',surface=sentircap)
