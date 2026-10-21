@@ -633,6 +633,53 @@ def recapfunc():
     fig.canvas.draw()
     emograph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
     plt.close()
+    
+    #Who starts NOTE do personal too
+    currdate=0
+    firstchats={}
+    for i,t in filteredtable['d&t'].to_dict().items():
+        if t.date()!=currdate:
+            if filteredtable['user'][i] in firstchats:
+                firstchats[filteredtable['user'][i]]+=1
+            else:
+                firstchats[filteredtable['user'][i]]=1
+            currdate=t.date()
+    firstchats=dict(sorted(firstchats.items(),key=lambda x: x[1],reverse=True))
+    #Who ends?
+    lastchats={}
+    currdate=0
+    for i,t in list(filteredtable['d&t'].to_dict().items())[::-1]:
+        if t.date()!=currdate:
+            if filteredtable['user'][i] in lastchats:
+                lastchats[filteredtable['user'][i]]+=1
+            else:
+                lastchats[filteredtable['user'][i]]=1
+            currdate=t.date()
+    lastchats=dict(sorted(lastchats.items(),key=lambda x: x[1],reverse=True))
+    #Graph for first
+    plt.clf()
+    fig,ax=plt.subplots(figsize=(20,10))
+    ax.barh(list(firstchats.keys()),list(firstchats.values()),color=(15/255,208/255,17/255))
+    ax.bar_label(ax.containers[0], label_type='edge')
+    ax.set_xlabel('Chat Starter')
+    ax.set_ylabel('User')
+    ax.set_title('Chat Starters',fontsize=60)
+    ax.invert_yaxis()
+    fig.canvas.draw()
+    firstgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+    plt.close()
+    #graph for last
+    plt.clf()
+    fig,ax=plt.subplots(figsize=(20,10))
+    ax.barh(list(lastchats.keys()),list(lastchats.values()),color=(15/255,208/255,17/255))
+    ax.bar_label(ax.containers[0], label_type='edge')
+    ax.set_xlabel('Chat Ender')
+    ax.set_ylabel('User')
+    ax.set_title('Chat Enders',fontsize=60)
+    ax.invert_yaxis()
+    fig.canvas.draw()
+    lastgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+    plt.close()
 
     complete.config(text='Compiling graphs...') # Threading done! Msg3
     #PIL stuff
@@ -851,7 +898,7 @@ def recapfunc():
     recapimg.paste(messageperday.resize((1600,400)),(0,3720))
     # drawline(3640)
 
-    #sentiment/linguistics section
+    #Wordcloud
     drawtext((500,0),"Here's a \nwordcloud of all the \nconversations","small","center",surface=sentircap)
     sentirecapimg.paste(wc1.resize((1000,500)),(0,0))
     drawtext((500,500),"Here's a","small","center",surface=sentircap)
@@ -859,52 +906,72 @@ def recapfunc():
     drawtext((500,600),"used","small","center",surface=sentircap)
     sentirecapimg.paste(emograph.resize((1000,500)),(0,500))
     drawline(1000,sentircap)
-    drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=sentircap) #Which has some problems
-    wordlist=set() # NOTE to self, figure out how to define this
-    for i in message:
-        for j in i.lower().split():
-            if not any(l in j for l in [".com","http"]) and not any(d.isdigit() for d in j ):
-                wordlist.add(j)
-    wordlist=sorted(sorted(list(wordlist)),key=len,reverse=True)
-    drawtext((-400,1100),"The TOP 3","small","center",surface=sentircap)
-    drawtext((-400,1150),"longest words used are:","small","center",surface=sentircap)
-    for index, word in enumerate(wordlist[:3]):
-        if len(word)>20:
-            wordlist[index]=word[:20]+"..."
-    for index, word in enumerate(wordlist[:3]):
-        if word.isascii():
-            sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(canvafont,50),stroke_width=10, stroke_fill='white')
-        else:
-            sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(kaiti,30),stroke_width=10, stroke_fill='white')
-    drawtext((400,1100),f"There is a total of","small","center",surface=sentircap)
-    drawtext((400,1150),f"{len(wordlist)}","small","center",surface=sentircap)
-    drawtext((400,1200),f"UNIQUE words used","small","center",surface=sentircap)
+    
+    #Changes
+    namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
+    drawtext((0,1100),f"Times change, and so did your chat",'small',surface=sentircap)
+    drawtext((0,1200),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=sentircap)
+    drawtext((0,1300),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=sentircap)
+    drawtext((0,1400),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=sentircap)
+    drawtext((0,1500),f"Do you still remember them?",'small',surface=sentircap)
+    i=1
+    for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
+        drawtext((0,1550+i*50),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=sentircap)
+        i+=1
 
-    # I'm just going to count unique characters
-    chardict={}
-    uniquechar=0
-    punccount=0
-    for i in message:
-        for c in i:
-            if c in chardict:
-                chardict[c]+=1
-            else:
-                chardict[c]=1
-                uniquechar+=1
-            if c in punc:
-                punccount+=1
-    chardict=dict(sorted(chardict.items(),key=lambda x: x[1]))
-    print(chardict)
-    drawtext((1200,1100),f"There is a total of","small","center",surface=sentircap)
-    drawtext((1200,1150),f"{uniquechar}","small","center",surface=sentircap) # COngrats, You gave yourself a new BUG! 
-    drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=sentircap)    
-    drawtext((1200,1250),f"The most unique ones (excluding emojis) are:",'small', 'center', surface=sentircap)   
-    for i, c in enumerate(list(filter(lambda x: not e.is_emoji(x),chardict))[:3]):
-        drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=sentircap)  
-    drawtext((2000,1100),f"There is a total of","small","center",surface=sentircap)
-    drawtext((2000,1150),f"{punccount}","small","center",surface=sentircap)
-    drawtext((2000,1200),f"punctuations used","small","center",surface=sentircap)
-    drawline(1500,sentircap)
+    #firsts
+    drawtext((2188,1100),f"{list(firstchats.keys())[0]}","small","center",surface=sentircap)
+    drawtext((2188,1150),f"Started MOST\n of the days","small","center",surface=sentircap)
+    sentirecapimg.paste(firstgraph.resize((1200,600)),(1588,1100))
+    drawtext((2188,1700),f"{list(lastchats.keys())[0]}","small","center",surface=sentircap)
+    drawtext((2188,1750),f"Ended MOST\n of the days","small","center",surface=sentircap)
+    sentirecapimg.paste(lastgraph.resize((1200,600)),(1588,1700))
+    # drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=sentircap) #Which has some problems
+    # wordlist=set() # NOTE to self, figure out how to define this
+    # for i in message:
+    #     for j in i.lower().split():
+    #         if not any(l in j for l in [".com","http"]) and not any(d.isdigit() for d in j ):
+    #             wordlist.add(j)
+    # wordlist=sorted(sorted(list(wordlist)),key=len,reverse=True)
+    # drawtext((-400,1100),"The TOP 3","small","center",surface=sentircap)
+    # drawtext((-400,1150),"longest words used are:","small","center",surface=sentircap)
+    # for index, word in enumerate(wordlist[:3]):
+    #     if len(word)>20:
+    #         wordlist[index]=word[:20]+"..."
+    # for index, word in enumerate(wordlist[:3]):
+    #     if word.isascii():
+    #         sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(canvafont,50),stroke_width=10, stroke_fill='white')
+    #     else:
+    #         sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(kaiti,30),stroke_width=10, stroke_fill='white')
+    # drawtext((400,1100),f"There is a total of","small","center",surface=sentircap)
+    # drawtext((400,1150),f"{len(wordlist)}","small","center",surface=sentircap)
+    # drawtext((400,1200),f"UNIQUE words used","small","center",surface=sentircap)
+
+    # # I'm just going to count unique characters
+    # chardict={}
+    # uniquechar=0
+    # punccount=0
+    # for i in message:
+    #     for c in i:
+    #         if c in chardict:
+    #             chardict[c]+=1
+    #         else:
+    #             chardict[c]=1
+    #             uniquechar+=1
+    #         if c in punc:
+    #             punccount+=1
+    # chardict=dict(sorted(chardict.items(),key=lambda x: x[1]))
+    # print(chardict)
+    # drawtext((1200,1100),f"There is a total of","small","center",surface=sentircap)
+    # drawtext((1200,1150),f"{uniquechar}","small","center",surface=sentircap) # COngrats, You gave yourself a new BUG! 
+    # drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=sentircap)    
+    # drawtext((1200,1250),f"The most unique (excluding emojis) are:",'small', 'center', surface=sentircap)   
+    # for i, c in enumerate(list(filter(lambda x: not e.is_emoji(x),chardict))[:3]):
+    #     drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=sentircap)  
+    # drawtext((2000,1100),f"There is a total of","small","center",surface=sentircap)
+    # drawtext((2000,1150),f"{punccount}","small","center",surface=sentircap)
+    # drawtext((2000,1200),f"punctuations used","small","center",surface=sentircap)
+    # drawline(1500,sentircap)
     #chain stuff
     if recapname.get() =="All":
         sentirecapimg.paste(chaingraph.resize((1200,600)),(1588,0))
@@ -947,7 +1014,7 @@ def recapfunc():
     finalbg=Image.new('RGB',(bg.width,bg.height+bg2.height))
     finalbg.paste(bg,(0,0))
     finalbg.paste(bg2,(0,bg.height))
-    finalbg=finalbg.crop((0,0,1588*2,bg.height+1500))
+    finalbg=finalbg.crop((0,0,1588*2,bg.height+3000))
     # tkinter stuff
     if recapname.get()=="All":
         complete.config(text=f'Recap of {group} Complete!')
