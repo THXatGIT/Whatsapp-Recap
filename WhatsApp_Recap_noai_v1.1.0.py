@@ -856,12 +856,24 @@ def recapfunc():
         except:
             drawtext((2188,2880),f"0TB, 0GB,\n0MB, 0KB, 0B\nof media",'small',"center")
         drawtext((600,1105),f"{list(lendic)[0]} \n Had the MOST \nto talk about",'small',"center")
-    drawtext((1588,3600),f"This chat is now",'small',"center")
+    drawtext((1588,3500),f"This chat is now",'small',"center")
     age=(datetime.datetime.now()-birth).days
-    drawtext((1588,3650),f"{age}",'big',"center")
-    drawtext((1588,3850),f"days old!",'small',"center")
-    drawtext((1588,3900),f"That's about {age//7} weeks or {round(age*12/365)} months or {age//365} years",'small',"center")
+    drawtext((1588,3550),f"{age}",'big',"center")
+    drawtext((1588,3750),f"days old!",'small',"center")
+    drawtext((1588,3800),f"That's about {age//7} weeks or {round(age*12/365)} months or {age//365} years",'small',"center")
     #TODO compare to human
+    interval=datetime.timedelta(0)
+    startlong=0
+    endlong=0
+    dateandtimelist=filteredtable['d&t'].to_list()
+    for i in range(len(dateandtimelist)-1):
+        if interval<dateandtimelist[i+1]-dateandtimelist[i]:
+            interval=dateandtimelist[i+1]-dateandtimelist[i]
+            startlong=dateandtimelist[i]
+            endlong=dateandtimelist[i+1]
+    drawtext((1588,3900),f"Well, it was dead for up to {interval.days} days...",'small',"center")
+    drawtext((1588,3950),f"From: {startlong} to {endlong}",'small',"center")
+    drawtext((1588,4000),f"So... does it really count?",'small',"center")
     recapimg.paste(chatsperuser.resize((1200,600)),(0,500))
     recapimg.paste(locchatsperuser.resize((1200,600)),(0,1100))
     recapimg.paste(emoperuser.resize((1200,600)),(1588,500))
