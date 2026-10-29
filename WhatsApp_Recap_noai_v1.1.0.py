@@ -167,7 +167,7 @@ def recapfunc():
     min=[]
     user=[]
     message=[]
-    group=re.findall('WhatsApp Chat with (.+)\.txt$',txtfile)[0]
+    group=re.findall('WhatsApp Chat with ((?:(?<!WhatsApp Chat with).)+)\.txt$',txtfile)[0]
     monthname={'01': 'January', '02': 'February', '03': 'March', '04': 'April', '05': 'May', '06': 'June', '07': 'July', '08': 'August', '09': 'September', '10': 'October', '11': 'November', '12': 'December'}
     timename=['12AM','1AM', '2AM', '3AM', '4AM', '5AM', '6AM', '7AM', '8AM', '9AM', '10AM', '11AM', '12PM', '1PM', '2PM', '3PM', '4PM', '5PM', '6PM', '7PM', '8PM', '9PM', '10PM', '11PM']
     datename=['Monday','Tuesday','Wednesday',"Thursday","Friday","Saturday","Sunday"]
