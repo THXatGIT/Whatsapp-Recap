@@ -23,9 +23,10 @@ from pandas import concat
 from pandas import to_numeric as tonum
 import numpy as np
 import matplotlib
-matplotlib.use('agg')#To deal with seg fault from running threads?
+matplotlib.use('agg')#To deal with seg fault from running threads? #now I dont see any plots
 import matplotlib.pyplot as plt 
 from matplotlib import font_manager as fm
+from matplotlib.colors import LinearSegmentedColormap as lsc
 from matplotlib.offsetbox import OffsetImage,AnnotationBbox
 import wordcloud as wc
 from PIL import Image,ImageDraw,ImageFont,ImageTk
@@ -300,8 +301,9 @@ def recapfunc():
     user=filteredtable["user"].to_list()
     year=filteredtable['d&t'].dt.strftime("%Y").to_list()
     month=filteredtable['d&t'].dt.strftime("%m").to_list()
-    date=filteredtable['d&t'].dt.strftime("%d").to_list()
+    date=filteredtable['d&t'].dt.strftime("%d").to_list() #Redundancy?
     dateofweek=filteredtable['d&t'].dt.day_name().to_list()
+    dayofweeknum=filteredtable['d&t'].dt.day_of_week.to_list()
     hr=filteredtable['d&t'].dt.strftime("%H").to_list()
     min=filteredtable['d&t'].dt.strftime("%M").to_list()
     message=filteredtable["msg"].to_list()
@@ -526,6 +528,23 @@ def recapfunc():
     hfday=listofday[lst.index(max(lst))]
     messageperday=bargraph(listofday,lst,"Total messages per day",'Day',"Messages",20,False)
 
+    #Heatmap of messages at hour, day of week
+    WRcolour=lsc.from_list('WRcolour',[(1,1,1),(15/255,208/255,17/255)])
+    datehrmatrix=np.zeros((7,24))
+    for x,y in zip(dayofweeknum,hr):
+        datehrmatrix[int(x),int(y)]+=1
+    fig,ax=plt.subplots(figsize=(10,5))
+    ax.imshow(datehrmatrix,cmap=WRcolour)
+    ax.set_yticks(range(7),labels=datename)
+    for x in range(0,7):
+        for y in range(0,24):
+            text = ax.text(y, x, int(datehrmatrix[x, y]),ha="center", va="center",fontsize=12)
+    plt.title("Heatmap of chats on each day of week and hour")
+    plt.xlabel("Hour")
+    plt.ylabel("Day of Week")
+    fig.canvas.draw()
+    datehrgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+
     #messages per month
     lst.clear()
     for i in monthname.keys():
@@ -683,18 +702,20 @@ def recapfunc():
 
     complete.config(text='Compiling graphs...') # Threading done! Msg3
     #PIL stuff
-    recapimg=Image.new("RGB",(1588*2,2245*2))
+    recapimg=Image.new("RGB",(1588*2,2245*4))
     bg=Image.open(resource_path("background.png")).resize((1588,2245))
     Image.Image.paste(recapimg,bg)
     Image.Image.paste(recapimg,bg,(0,2245))
     Image.Image.paste(recapimg,bg,(1588,0))
     Image.Image.paste(recapimg,bg,(1588,2245))
-    sentirecapimg=Image.new("RGB",(1588*2,2245*2))
-    Image.Image.paste(sentirecapimg,bg)
-    Image.Image.paste(sentirecapimg,bg,(1588,0))
-    Image.Image.paste(sentirecapimg,bg,(0,2245))
+    Image.Image.paste(recapimg,bg,(0,2245*2)) 
+    Image.Image.paste(recapimg,bg,(1588,2245*2)) 
+    # recapimg=Image.new("RGB",(1588*2,2245*2))
+    # Image.Image.paste(recapimg,bg)
+    # Image.Image.paste(recapimg,bg,(1588,0))
+    # Image.Image.paste(recapimg,bg,(0,2245))
     rcap=ImageDraw.Draw(recapimg)
-    sentircap=ImageDraw.Draw(sentirecapimg)
+    # rcap=ImageDraw.Draw(recapimg)
     def drawtext (pos,text,size,align="left",surface=rcap):
         global bg
         bfont=ImageFont.truetype(canvafont,150)
@@ -906,58 +927,58 @@ def recapfunc():
     recapimg.paste(messagepertime.resize((800,400)),(0,3235))
     drawtext((400,3140),f"on {hfd}",'small')
     recapimg.paste(messageperdow.resize((800,400)),(800,3235))
+    recapimg.paste(datehrgraph.resize((800,400)),(0,3720))
     drawtext((0,3640),f"You had the most conversation on {hfday}",'small')
-    recapimg.paste(messageperday.resize((1600,400)),(0,3720))
-    # drawline(3640)
+    recapimg.paste(messageperday.resize((1600,400)),(0,4120))
 
     #Wordcloud
-    drawtext((500,0),"Here's a \nwordcloud of all the \nconversations","small","center",surface=sentircap)
-    sentirecapimg.paste(wc1.resize((1000,500)),(0,0))
-    drawtext((500,500),"Here's a","small","center",surface=sentircap)
-    drawtext((500,550),"graph of the TOP emojis","small","center",surface=sentircap)
-    drawtext((500,600),"used","small","center",surface=sentircap)
-    sentirecapimg.paste(emograph.resize((1000,500)),(0,500))
-    drawline(1000,sentircap)
+    drawtext((500,0+2245*2),"Here's a \nwordcloud of all the \nconversations","small","center",surface=rcap)
+    recapimg.paste(wc1.resize((1000,500)),(0,0+2245*2))
+    drawtext((500,500+2245*2),"Here's a","small","center",surface=rcap)
+    drawtext((500,550+2245*2),"graph of the TOP emojis","small","center",surface=rcap)
+    drawtext((500,600+2245*2),"used","small","center",surface=rcap)
+    recapimg.paste(emograph.resize((1000,500)),(0,500+2245*2))
+    drawline(1000+2245*2,rcap)
     
     #Changes
     namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
-    drawtext((0,1100),f"Times change, and so did your chat",'small',surface=sentircap)
-    drawtext((0,1200),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=sentircap)
-    drawtext((0,1300),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=sentircap)
-    drawtext((0,1400),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=sentircap)
-    drawtext((0,1500),f"Do you still remember them?",'small',surface=sentircap)
+    drawtext((0,1100+2245*2),f"Times change, and so did your chat",'small',surface=rcap)
+    drawtext((0,1200+2245*2),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
+    drawtext((0,1300+2245*2),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
+    drawtext((0,1400+2245*2),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
+    drawtext((0,1500+2245*2),f"Do you still remember them?",'small',surface=rcap)
     i=1
     for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
-        drawtext((0,1550+i*50),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=sentircap)
+        drawtext((0,1550+i*50+2245*2),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
         i+=1
 
     #firsts
-    drawtext((2188,1100),f"{list(firstchats.keys())[0]}","small","center",surface=sentircap)
-    drawtext((2188,1150),f"Started MOST\n of the days","small","center",surface=sentircap)
-    sentirecapimg.paste(firstgraph.resize((1200,600)),(1588,1100))
-    drawtext((2188,1700),f"{list(lastchats.keys())[0]}","small","center",surface=sentircap)
-    drawtext((2188,1750),f"Ended MOST\n of the days","small","center",surface=sentircap)
-    sentirecapimg.paste(lastgraph.resize((1200,600)),(1588,1700))
-    # drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=sentircap) #Which has some problems
+    drawtext((2188,1100+2245*2),f"{list(firstchats.keys())[0]}","small","center",surface=rcap)
+    drawtext((2188,1150+2245*2),f"Started MOST\n of the days","small","center",surface=rcap)
+    recapimg.paste(firstgraph.resize((1200,600)),(1588,1100+2245*2))
+    drawtext((2188,1700+2245*2),f"{list(lastchats.keys())[0]}","small","center",surface=rcap)
+    drawtext((2188,1750+2245*2),f"Ended MOST\n of the days","small","center",surface=rcap)
+    recapimg.paste(lastgraph.resize((1200,600)),(1588,1700+2245*2))
+    # drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=rcap) #Which has some problems
     # wordlist=set() # NOTE to self, figure out how to define this
     # for i in message:
     #     for j in i.lower().split():
     #         if not any(l in j for l in [".com","http"]) and not any(d.isdigit() for d in j ):
     #             wordlist.add(j)
     # wordlist=sorted(sorted(list(wordlist)),key=len,reverse=True)
-    # drawtext((-400,1100),"The TOP 3","small","center",surface=sentircap)
-    # drawtext((-400,1150),"longest words used are:","small","center",surface=sentircap)
+    # drawtext((-400,1100),"The TOP 3","small","center",surface=rcap)
+    # drawtext((-400,1150),"longest words used are:","small","center",surface=rcap)
     # for index, word in enumerate(wordlist[:3]):
     #     if len(word)>20:
     #         wordlist[index]=word[:20]+"..."
     # for index, word in enumerate(wordlist[:3]):
     #     if word.isascii():
-    #         sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(canvafont,50),stroke_width=10, stroke_fill='white')
+    #         rcap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(canvafont,50),stroke_width=10, stroke_fill='white')
     #     else:
-    #         sentircap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(kaiti,30),stroke_width=10, stroke_fill='white')
-    # drawtext((400,1100),f"There is a total of","small","center",surface=sentircap)
-    # drawtext((400,1150),f"{len(wordlist)}","small","center",surface=sentircap)
-    # drawtext((400,1200),f"UNIQUE words used","small","center",surface=sentircap)
+    #         rcap.text((100,1250+index*80),f"{index+1}.{word}",fill=(15,208,17), font=ImageFont.truetype(kaiti,30),stroke_width=10, stroke_fill='white')
+    # drawtext((400,1100),f"There is a total of","small","center",surface=rcap)
+    # drawtext((400,1150),f"{len(wordlist)}","small","center",surface=rcap)
+    # drawtext((400,1200),f"UNIQUE words used","small","center",surface=rcap)
 
     # # I'm just going to count unique characters
     # chardict={}
@@ -974,59 +995,60 @@ def recapfunc():
     #             punccount+=1
     # chardict=dict(sorted(chardict.items(),key=lambda x: x[1]))
     # print(chardict)
-    # drawtext((1200,1100),f"There is a total of","small","center",surface=sentircap)
-    # drawtext((1200,1150),f"{uniquechar}","small","center",surface=sentircap) # COngrats, You gave yourself a new BUG! 
-    # drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=sentircap)    
-    # drawtext((1200,1250),f"The most unique (excluding emojis) are:",'small', 'center', surface=sentircap)   
+    # drawtext((1200,1100),f"There is a total of","small","center",surface=rcap)
+    # drawtext((1200,1150),f"{uniquechar}","small","center",surface=rcap) # COngrats, You gave yourself a new BUG! 
+    # drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=rcap)    
+    # drawtext((1200,1250),f"The most unique (excluding emojis) are:",'small', 'center', surface=rcap)   
     # for i, c in enumerate(list(filter(lambda x: not e.is_emoji(x),chardict))[:3]):
-    #     drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=sentircap)  
-    # drawtext((2000,1100),f"There is a total of","small","center",surface=sentircap)
-    # drawtext((2000,1150),f"{punccount}","small","center",surface=sentircap)
-    # drawtext((2000,1200),f"punctuations used","small","center",surface=sentircap)
-    # drawline(1500,sentircap)
+    #     drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=rcap)  
+    # drawtext((2000,1100),f"There is a total of","small","center",surface=rcap)
+    # drawtext((2000,1150),f"{punccount}","small","center",surface=rcap)
+    # drawtext((2000,1200),f"punctuations used","small","center",surface=rcap)
+    # drawline(1500,rcap)
     #chain stuff
     if recapname.get() =="All":
-        sentirecapimg.paste(chaingraph.resize((1200,600)),(1588,0))
-        drawtext((2188,0),f"{list(chaindict.keys())[0]}\nHad the \n LONGEST\n CONSECUTIVE\n message chain","small","center",surface=sentircap)
-        drawtext((1588,600),f"{list(chaindict.keys())[0]}'s chain started on {daytime[chainend-maxchainlen]}","small","center",surface=sentircap)
-        sentircap.rounded_rectangle((50+1588,750,1588+1588/2,900),fill=(217,253,211),radius=10)
-        sentircap.rounded_rectangle((50+1588+1588/2,750,1588*2,900),fill=(217,253,211),radius=10)
+        recapimg.paste(chaingraph.resize((1200,600)),(1588,0+2245*2))
+        drawtext((2188,0+2245*2),f"{list(chaindict.keys())[0]}\nHad the \n LONGEST\n CONSECUTIVE\n message chain","small","center",surface=rcap)
+        drawtext((1588,600+2245*2),f"{list(chaindict.keys())[0]}'s chain started on {daytime[chainend-maxchainlen]}","small","center",surface=rcap)
+        rcap.rounded_rectangle((50+1588,750+2245*2,1588+1588/2,900+2245*2),fill=(217,253,211),radius=10)
+        rcap.rounded_rectangle((50+1588+1588/2,750+2245*2,1588*2,900+2245*2),fill=(217,253,211),radius=10)
         if message[chainend-maxchainlen]=='':
-            drawtext((75+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
-        drawtext((75+1588,770),message[chainend-maxchainlen],'msg',surface=sentircap)
-        drawtext((75+1588,750),f"~{user[chainend-1]}",'name','center',surface=sentircap)
-        drawtext((1588/2-55+1588,750+150),f'{hr[chainend-maxchainlen]}:{min[chainend-maxchainlen]}','time','center',surface=sentircap)
+            drawtext((75+1588,770+2245*2),'<MEDIA OMITTED>','msg',surface=rcap)
+        drawtext((75+1588,770+2245*2),message[chainend-maxchainlen],'msg',surface=rcap)
+        drawtext((75+1588,750+2245*2),f"~{user[chainend-1]}",'name','center',surface=rcap)
+        drawtext((1588/2-55+1588,750+150+2245*2),f'{hr[chainend-maxchainlen]}:{min[chainend-maxchainlen]}','time','center',surface=rcap)
         if message[chainend-1]=='':
-            drawtext((75+1588+1588/2,770),'<MEDIA OMITTED>','msg',surface=sentircap)
-        drawtext((75+1588+1588/2,770),message[chainend-1],'msg',surface=sentircap)
-        drawtext((75+1588+1588/2,750),f"~{user[chainend-1]}",'name','center',surface=sentircap)
-        drawtext((1588-55+1588,750+150),f'{hr[chainend-1]}:{min[chainend-1]}','time','center',surface=sentircap)
+            drawtext((75+1588+1588/2,770+2245*2),'<MEDIA OMITTED>','msg',surface=rcap)
+        drawtext((75+1588+1588/2,770+2245*2),message[chainend-1],'msg',surface=rcap)
+        drawtext((75+1588+1588/2,750+2245*2),f"~{user[chainend-1]}",'name','center',surface=rcap)
+        drawtext((1588-55+1588,750+150+2245*2),f'{hr[chainend-1]}:{min[chainend-1]}','time','center',surface=rcap)
     else: #My most inefficient code yet.
-        drawtext((1588,0),f"{recapname.get()}'s\nLONGEST UNINTERRUPTED\nmessage chain was","small","center",surface=sentircap)
-        drawtext((1588,200),f"{chaindict[recapname.get()]}","big","center",surface=sentircap)
-        drawtext((1588,400),f"messages long!","small","center",surface=sentircap)
-        drawtext((1588,600),f"{recapname.get()}'s chain started on {dateclone.to_list()[userchaininfo-chaindict[recapname.get()]]}","small","center",surface=sentircap)
-        sentircap.rounded_rectangle((50+1588,750,1588+1588/2,900),fill=(217,253,211),radius=10)
-        sentircap.rounded_rectangle((50+1588+1588/2,750,1588*2,900),fill=(217,253,211),radius=10)
+        drawtext((1588,0+2245*2),f"{recapname.get()}'s\nLONGEST UNINTERRUPTED\nmessage chain was","small","center",surface=rcap)
+        drawtext((1588,200+2245*2),f"{chaindict[recapname.get()]}","big","center",surface=rcap)
+        drawtext((1588,400+2245*2),f"messages long!","small","center",surface=rcap)
+        drawtext((1588,600+2245*2),f"{recapname.get()}'s chain started on {dateclone.to_list()[userchaininfo-chaindict[recapname.get()]]}","small","center",surface=rcap)
+        rcap.rounded_rectangle((50+1588,750+2245*2,1588+1588/2,900+2245*2),fill=(217,253,211),radius=10)
+        rcap.rounded_rectangle((50+1588+1588/2,750+2245*2,1588*2,900+2245*2),fill=(217,253,211),radius=10)
         if messageclone[chainend-maxchainlen]=='':
-            drawtext((75+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
-        drawtext((75+1588,770),messageclone[chainend-maxchainlen],'msg',surface=sentircap)
-        drawtext((75+1588,750),f"~{recapname.get()}",'name','center',surface=sentircap)
-        drawtext((1588/2-55+1588,750+150),f'{dateclone.dt.strftime("%H").to_list()[chainend-maxchainlen]}:{dateclone.dt.strftime("%M")[chainend-maxchainlen]}','time','center',surface=sentircap)
+            drawtext((75+1588,770+2245*2),'<MEDIA OMITTED>','msg',surface=rcap)
+        drawtext((75+1588,770+2245*2),messageclone[chainend-maxchainlen],'msg',surface=rcap)
+        drawtext((75+1588,750+2245*2),f"~{recapname.get()}",'name','center',surface=rcap)
+        drawtext((1588/2-55+1588,750+150+2245*2),f'{dateclone.dt.strftime("%H").to_list()[chainend-maxchainlen]}:{dateclone.dt.strftime("%M")[chainend-maxchainlen]}','time','center',surface=rcap)
         if messageclone[chainend-1]:
-            drawtext((75+1588+1588,770),'<MEDIA OMITTED>','msg',surface=sentircap)
-        drawtext((75+1588+1588/2,770),messageclone[chainend-1],'msg',surface=sentircap)
-        drawtext((75+1588+1588/2,750),f"~{recapname.get()}",'name','center',surface=sentircap)
-        drawtext((1588-55+1588,750+150),f'{dateclone.dt.strftime("%H").to_list()[chainend-1]}:{dateclone.dt.strftime("%M")[chainend-1]}','time','center',surface=sentircap)
-    drawtext((1200,650),f"It started with:","small","left",surface=sentircap)
-    drawtext((2100,650),f"And ended with:","small","left",surface=sentircap)
+            drawtext((75+1588+1588,770+2245*2),'<MEDIA OMITTED>','msg',surface=rcap)
+        drawtext((75+1588+1588/2,770+2245*2),messageclone[chainend-1],'msg',surface=rcap)
+        drawtext((75+1588+1588/2,750+2245*2),f"~{recapname.get()}",'name','center',surface=rcap)
+        drawtext((1588-55+1588,750+150+2245*2),f'{dateclone.dt.strftime("%H").to_list()[chainend-1]}:{dateclone.dt.strftime("%M")[chainend-1]}','time','center',surface=rcap)
+    drawtext((1200,650+2245*2),f"It started with:","small","left",surface=rcap)
+    drawtext((2100,650+2245*2),f"And ended with:","small","left",surface=rcap)
     # Finishing up
-    bg=recapimg.crop((0,0,1588*2,4150))
-    bg2=sentirecapimg
-    finalbg=Image.new('RGB',(bg.width,bg.height+bg2.height))
-    finalbg.paste(bg,(0,0))
-    finalbg.paste(bg2,(0,bg.height))
-    finalbg=finalbg.crop((0,0,1588*2,bg.height+3000))
+    finalbg=recapimg
+    # bg=recapimg.crop((0,0,1588*2,4150))
+    # bg2=recapimg
+    # finalbg=Image.new('RGB',(bg.width,bg.height+bg2.height))
+    # finalbg.paste(bg,(0,0))
+    # finalbg.paste(bg2,(0,bg.height))
+    # finalbg=finalbg.crop((0,0,1588*2,bg.height+3000))
     # tkinter stuff
     if recapname.get()=="All":
         complete.config(text=f'Recap of {group} Complete!')
