@@ -174,7 +174,7 @@ def recapfunc():
     timename=['12AM','1AM', '2AM', '3AM', '4AM', '5AM', '6AM', '7AM', '8AM', '9AM', '10AM', '11AM', '12PM', '1PM', '2PM', '3PM', '4PM', '5PM', '6PM', '7PM', '8PM', '9PM', '10PM', '11PM']
     datename=['Monday','Tuesday','Wednesday',"Thursday","Friday","Saturday","Sunday"]
     timedict={j:i for i,j in zip(listofhour,timename)}
-    table,group=to_pd(txtfile,group)
+    table,group,isgroup=to_pd(txtfile,group) #isgroup checks if it is DM or groupchat
     #input validation
     if not group: #The input val takes place in WA2PD
         complete.config(text=f"This file is invalid")
@@ -421,7 +421,7 @@ def recapfunc():
     fig,ax=plt.subplots(figsize=(20,10))
     ax.barh(list(longeststreaks.keys()),[i['maxstreak'] for i in list(longeststreaks.values())],color=(15/255,208/255,17/255))
     ax.bar_label(ax.containers[0], label_type='edge')
-    ax.set_xlabel('Longest Streak')
+    ax.set_xlabel('Longest Streak (Days)')
     ax.set_ylabel('User')
     ax.set_title('Longest streak per user',fontsize=60)
     ax.invert_yaxis()
@@ -750,6 +750,9 @@ def recapfunc():
     Image.Image.paste(recapimg,bg,(1588,2245))
     Image.Image.paste(recapimg,bg,(0,2245*2)) 
     Image.Image.paste(recapimg,bg,(1588,2245*2)) 
+    Image.Image.paste(recapimg,bg,(0,2245*3)) 
+    Image.Image.paste(recapimg,bg,(1588,2245*3)) 
+
     # recapimg=Image.new("RGB",(1588*2,2245*2))
     # Image.Image.paste(recapimg,bg)
     # Image.Image.paste(recapimg,bg,(1588,0))
@@ -984,17 +987,6 @@ def recapfunc():
     recapimg.paste(emograph.resize((1000,500)),(0,1000+2245*2))
     # drawline(1000+2245*2,rcap)
     
-    #Changes
-    namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
-    drawtext((0,1100+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
-    drawtext((0,1200+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
-    drawtext((0,1300+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
-    drawtext((0,1400+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
-    drawtext((0,1500+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
-    i=1
-    for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
-        drawtext((0,1550+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
-        i+=1
 
     #firsts
     drawtext((2188,1100+2245*2),f"{list(firstchats.keys())[0]}","small","center",surface=rcap)
@@ -1084,14 +1076,86 @@ def recapfunc():
         drawtext((1588-55+1588,750+150+2245*2),f'{dateclone.dt.strftime("%H").to_list()[chainend-1]}:{dateclone.dt.strftime("%M")[chainend-1]}','time','center',surface=rcap)
     drawtext((1200,650+2245*2),f"It started with:","small","left",surface=rcap)
     drawtext((2100,650+2245*2),f"And ended with:","small","left",surface=rcap)
+    # for groups only
+    drawline(1700+2245*2+600)
+    drawtext((0,1100+2245*2+1500),f"Here's some group exclusive",'small',surface=rcap)
+    if isgroup:
+        #Changes
+        namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
+        drawtext((0,1100+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
+        drawtext((0,1200+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
+        drawtext((0,1300+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
+        drawtext((0,1400+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
+        drawtext((0,1500+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
+        i=1
+        for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
+            drawtext((0,1550+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
+            i+=1
+        
+        # Pings
+        pings=re.findall("\u2068(.+?)\u2069",''.join(message))
+        pingcount={}
+        for i in pings:
+            if i in pingcount:
+                pingcount[i]+=1
+            else:
+                pingcount[i]=1
+        pingcount=dict(sorted(pingcount.items(), key=lambda item: item[1],reverse=True))
+        plt.clf()
+        fig,ax=plt.subplots(figsize=(20,10))
+        ax.barh(list(pingcount.keys()),list(pingcount.values()),color=(15/255,208/255,17/255))
+        ax.bar_label(ax.containers[0], label_type='edge')
+        ax.set_xlabel('Person pinged')
+        ax.set_ylabel('Pings')
+        ax.set_title(f'Pings in {group}',fontsize=60)
+        ax.invert_yaxis()
+        fig.canvas.draw()
+        pinggraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+        plt.close()
+        drawtext((2188,1100+2245*2+1500),f"{list(pingcount.keys())[0]}","small","center",surface=rcap)
+        drawtext((2188,1150+2245*2+1500),f"Was pinged 🔔 \nthe most","small","center",surface=rcap)
+        recapimg.paste(pinggraph.resize((1200,600)),(1588,1100+2245*2+1500))
+
+        #Democracy
+        polls=filteredtable.loc[filteredtable.type=="POLL"]
+        pollcount=len(polls)
+
+        votes=[]
+        numoptions=[]
+        commonwords={}
+        topoptionvotes=0
+        topoption=''
+        topoptionpoll=''
+
+        for p in polls.msg: 
+            v=re.findall('\((\d+) votes?\)',p)
+            for id, i in enumerate(v):
+                if int(i)>topoptionvotes:
+                    topoptionvotes=int(i)
+                    topoption=p.splitlines()[id+1]
+                    topoptionpoll=p.splitlines()[0]
+            #Counts total number of options and votes
+            numoptions.append(len(v))
+            votes.append(sum(map(int,v)))
+        drawtext((1588,1800+2245*2+1500),f"Yeah! Democracy 🗳","small","center",surface=rcap)
+        drawtext((1588,1850+2245*2+1500),f"A total of {sum(votes)} votes was casted","small","center",surface=rcap)
+        drawtext((1588,1900+2245*2+1500),f"across {sum(numoptions)} options","small","center",surface=rcap)
+        drawtext((1588,1950+2245*2+1500),f"in {pollcount} polls","small","center",surface=rcap)
+        drawtext((1588,2000+2245*2+1500),f"This was the most popular option, do you remember this poll?","small","center",surface=rcap)
+        drawtext((1588,2050+2245*2+1500),topoptionpoll,"small","center",surface=rcap)
+        drawtext((1588,2100+2245*2+1500),topoption,"small","center",surface=rcap)
+
     # Finishing up
     finalbg=recapimg
+    if not isgroup:
+        finalbg=finalbg.crop((0,0,1588*2,1700+2245*2+600))
     # tkinter stuff
     if recapname.get()=="All":
         complete.config(text=f'Recap of {group} Complete!')
     else:
         complete.config(text=f'Recap of {group} ({recapname.get()}) Complete!')
     complete.grid(row=5,column=0)
+    
 #tkinter window
 @errorcatcher
 def selectxt(): #more than a file at a time now! Yeah!
