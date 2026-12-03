@@ -15,6 +15,7 @@ import re
 import sys
 import threading
 from string import punctuation as punc
+punc='@{"\\】)？～_。》：:~=]%;—&、｝）,}(`\'￥->【|#^（.!*?+[/｛<…！《$；，'#includes chinese now hopefully all that's needed
 import emoji as e
 from imojify import imojify as imoj
 from random import randint
@@ -581,9 +582,7 @@ def recapfunc():
         else:
             if i not in wc.STOPWORDS and not any(k in emojidata for k in i ) and not i.isnumeric():#oops, might take longer now
                 wordfreq[i]=1
-    wordfreq=dict(sorted(wordfreq.items(), key=lambda item: item[1],reverse=True))
-    while len(wordfreq)>10:
-        wordfreq.popitem()
+    wordfreq=dict(sorted(wordfreq.items(), key=lambda item: item[1],reverse=True)[:10])
     #can deal with two different languages (Chinese and English Only) but FoNt bE WoNk
     wordcloud=wc.WordCloud(font_path=kaiti,width=800, height=400,background_color='white',max_words=100,color_func=lambda *args, **kwargs: (15,208,17)).generate((" ").join(message))
     plt.clf()
@@ -599,6 +598,32 @@ def recapfunc():
     fig.canvas.draw()
     wc1=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
 
+    # Starting words
+    startingwords={}
+    for i in message:
+        try:
+            firstword=i.split()[0].lower()
+        except:
+            pass
+        if firstword in startingwords:
+            startingwords[firstword]+=1
+        else:
+            startingwords[firstword]=1
+    startingwords=dict(sorted(startingwords.items(),key=lambda x: x[1],reverse=True))
+    wordcloud2=wc.WordCloud(font_path=kaiti,width=800, height=400,background_color='white',max_words=100,color_func=lambda *args, **kwargs: (15,208,17)).generate_from_frequencies(startingwords)
+    startingwords=dict(list(startingwords.items())[:10])
+    plt.clf()
+    fig,(wcld,bar)=plt.subplots(1,2,figsize=(20,10))
+    fig.suptitle(group+' WordCloud of starting words',fontsize=60)
+    wcld.imshow(wordcloud2)
+    wcld.axis("off")
+    bar.barh(list(startingwords.keys())[::-1],list(startingwords.values())[::-1],color=(15/255,208/255,17/255))
+    for index, value in enumerate(list(startingwords.values())[::-1]):
+        bar.text(value, index, str(value),va='center')
+    bar.set_xlabel('Word frequency')
+    bar.set_ylabel('Word')
+    fig.canvas.draw()
+    wc2=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
     # Time to put the media category to good use
     media=filteredtable.loc[filteredtable['type'].str.contains('MEDIA')]
     mediacount=len(media)
@@ -698,6 +723,21 @@ def recapfunc():
     ax.invert_yaxis()
     fig.canvas.draw()
     lastgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+    plt.close()
+
+    #Edits to messages
+    editspeople=filteredtable.loc[filteredtable.msg.str.contains('<This message was edited>')]['user'].value_counts().to_dict() # this is pretty efficient actually
+    editspeople=dict(sorted(editspeople.items(),key=lambda x: x[1],reverse=True))
+    plt.clf()
+    fig,ax=plt.subplots(figsize=(20,10))
+    ax.barh(list(editspeople.keys()),list(editspeople.values()),color=(15/255,208/255,17/255))
+    ax.bar_label(ax.containers[0], label_type='edge')
+    ax.set_xlabel('Edits count')
+    ax.set_ylabel('User')
+    ax.set_title('Edited messages per user',fontsize=60)
+    ax.invert_yaxis()
+    fig.canvas.draw()
+    editsgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
     plt.close()
 
     complete.config(text='Compiling graphs...') # Threading done! Msg3
@@ -927,29 +967,33 @@ def recapfunc():
     recapimg.paste(messagepertime.resize((800,400)),(0,3235))
     drawtext((400,3140),f"on {hfd}",'small')
     recapimg.paste(messageperdow.resize((800,400)),(800,3235))
-    recapimg.paste(datehrgraph.resize((800,400)),(0,3720))
+    recapimg.paste(datehrgraph.resize((800,400)),(0,4120))
+    recapimg.paste(editsgraph.resize((800,400)),(1588,4100))
+    drawtext((1988,4120),f"Looks like {list(editspeople.keys())[0]}\nhad to fix up\nmost of their messages",'small')
     drawtext((0,3640),f"You had the most conversation on {hfday}",'small')
-    recapimg.paste(messageperday.resize((1600,400)),(0,4120))
+    recapimg.paste(messageperday.resize((1600,400)),(0,3720))
 
     #Wordcloud
     drawtext((500,0+2245*2),"Here's a \nwordcloud of all the \nconversations","small","center",surface=rcap)
     recapimg.paste(wc1.resize((1000,500)),(0,0+2245*2))
-    drawtext((500,500+2245*2),"Here's a","small","center",surface=rcap)
-    drawtext((500,550+2245*2),"graph of the TOP emojis","small","center",surface=rcap)
-    drawtext((500,600+2245*2),"used","small","center",surface=rcap)
-    recapimg.paste(emograph.resize((1000,500)),(0,500+2245*2))
-    drawline(1000+2245*2,rcap)
+    drawtext((500,500+2245*2),"Here's a \nwordcloud of all the \nfirst words in a message","small","center",surface=rcap)
+    recapimg.paste(wc2.resize((1000,500)),(0,500+2245*2))
+    drawtext((500,1000+2245*2),"Here's a","small","center",surface=rcap)
+    drawtext((500,1050+2245*2),"graph of the TOP emojis","small","center",surface=rcap)
+    drawtext((500,1100+2245*2),"used","small","center",surface=rcap)
+    recapimg.paste(emograph.resize((1000,500)),(0,1000+2245*2))
+    # drawline(1000+2245*2,rcap)
     
     #Changes
     namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
-    drawtext((0,1100+2245*2),f"Times change, and so did your chat",'small',surface=rcap)
-    drawtext((0,1200+2245*2),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
-    drawtext((0,1300+2245*2),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
-    drawtext((0,1400+2245*2),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
-    drawtext((0,1500+2245*2),f"Do you still remember them?",'small',surface=rcap)
+    drawtext((0,1100+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
+    drawtext((0,1200+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
+    drawtext((0,1300+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
+    drawtext((0,1400+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
+    drawtext((0,1500+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
     i=1
     for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
-        drawtext((0,1550+i*50+2245*2),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
+        drawtext((0,1550+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
         i+=1
 
     #firsts
@@ -980,30 +1024,29 @@ def recapfunc():
     # drawtext((400,1150),f"{len(wordlist)}","small","center",surface=rcap)
     # drawtext((400,1200),f"UNIQUE words used","small","center",surface=rcap)
 
-    # # I'm just going to count unique characters
-    # chardict={}
-    # uniquechar=0
-    # punccount=0
-    # for i in message:
-    #     for c in i:
-    #         if c in chardict:
-    #             chardict[c]+=1
-    #         else:
-    #             chardict[c]=1
-    #             uniquechar+=1
-    #         if c in punc:
-    #             punccount+=1
-    # chardict=dict(sorted(chardict.items(),key=lambda x: x[1]))
-    # print(chardict)
-    # drawtext((1200,1100),f"There is a total of","small","center",surface=rcap)
-    # drawtext((1200,1150),f"{uniquechar}","small","center",surface=rcap) # COngrats, You gave yourself a new BUG! 
-    # drawtext((1200,1200),f"UNIQUE characters used","small","center",surface=rcap)    
-    # drawtext((1200,1250),f"The most unique (excluding emojis) are:",'small', 'center', surface=rcap)   
-    # for i, c in enumerate(list(filter(lambda x: not e.is_emoji(x),chardict))[:3]):
-    #     drawtext((1200,1300+50*i),f"{c} being used only {chardict[c]} time(s)",'small', 'center', surface=rcap)  
-    # drawtext((2000,1100),f"There is a total of","small","center",surface=rcap)
-    # drawtext((2000,1150),f"{punccount}","small","center",surface=rcap)
-    # drawtext((2000,1200),f"punctuations used","small","center",surface=rcap)
+    #punctuation
+    puncdict={}
+    for m in message:
+        for c in m:
+            if c in punc:
+                if c in puncdict:
+                    puncdict[c]+=1
+                else:
+                    puncdict[c]=1
+    puncdict=dict(sorted(puncdict.items(), key=lambda item: item[1],reverse=True))
+    plt.clf()
+    fig,ax=plt.subplots(figsize=(20,10))
+    ax.barh(list(puncdict.keys()),list(puncdict.values()),color=(15/255,208/255,17/255))
+    ax.bar_label(ax.containers[0], label_type='edge')
+    ax.set_xlabel('Punctuation')
+    ax.set_ylabel('Count')
+    ax.set_title('Punctuations used',fontsize=60)
+    ax.invert_yaxis()
+    fig.canvas.draw()
+    puncgraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
+    plt.close()
+    drawtext((0,1600+2245*2),f"There is a total of {sum(puncdict.values())} punctuations* used","small","center",surface=rcap)
+    recapimg.paste(puncgraph.resize((1200,600)),(0,1700+2245*2))
     # drawline(1500,rcap)
     #chain stuff
     if recapname.get() =="All":
@@ -1043,12 +1086,6 @@ def recapfunc():
     drawtext((2100,650+2245*2),f"And ended with:","small","left",surface=rcap)
     # Finishing up
     finalbg=recapimg
-    # bg=recapimg.crop((0,0,1588*2,4150))
-    # bg2=recapimg
-    # finalbg=Image.new('RGB',(bg.width,bg.height+bg2.height))
-    # finalbg.paste(bg,(0,0))
-    # finalbg.paste(bg2,(0,bg.height))
-    # finalbg=finalbg.crop((0,0,1588*2,bg.height+3000))
     # tkinter stuff
     if recapname.get()=="All":
         complete.config(text=f'Recap of {group} Complete!')
