@@ -3,7 +3,7 @@ from pandas import DataFrame as df
 import re
 def to_pd(txtfile,group):
     ''' This function converts the Whatsapp text files to Pandas Dataframe
-        to_pd(txtfile,group) --> returns DataFrame, groupname(str)
+        to_pd(txtfile,group) --> returns DataFrame, groupname(str), isgroup(bool)
         
         returns False twice if input file is invalid
         '''
@@ -75,8 +75,17 @@ def to_pd(txtfile,group):
                         chattype.append("LOG")
                         continue
                     else:
+                        try:
+                            if message[-1][-1]!="\n":
+                                message[-1]+="\n" #To add back the removed \n
+                        except IndexError: # for images I would assume?
+                            pass
                         message[-1]+=chat
             chats.close()
             table=df({'user':user,'type':chattype,"msg":message,"d&t":dandt})
-    #Table filter
-    return table,group
+    #Group Checker
+    if table.loc[table.type=="LOG"].msg.str.contains("created group").sum().any(): #Lazy check
+        isgroup=True
+    else:
+        isgroup=False
+    return table,group,isgroup

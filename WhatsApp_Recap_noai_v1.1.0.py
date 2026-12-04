@@ -17,7 +17,6 @@ import threading
 from string import punctuation as punc
 punc='@{"\\】)？～_。》：:~=]%;—&、｝）,}(`\'￥->【|#^（.!*?+[/｛<…！《$；，'#includes chinese now hopefully all that's needed
 import emoji as e
-from imojify import imojify as imoj
 from random import randint
 from pandas import DataFrame as df
 from pandas import concat
@@ -289,6 +288,10 @@ def recapfunc():
             filteredtable=filteredtable.loc[table['d&t'].dt.day==int(recapday.get())]
         if recaphour.get()!="All":
             filteredtable=filteredtable.loc[table['d&t'].dt.hour==int(timedict[recaphour.get()])]
+    # Copies to calc long term things like age 
+    dateclone=filteredtable["d&t"]
+    messageclone=filteredtable["msg"].to_list()
+    userclone=filteredtable["user"]
     if recapname.get()!="All":
         #saved for comparison
         namerank=chainrank=filteredtable["user"].to_list()
@@ -296,8 +299,6 @@ def recapfunc():
         emojirank=sum(len(e.emoji_list(i)) for i in filteredtable["msg"].to_list())
         mediarank=len(filteredtable.loc[filteredtable['type'].str.contains('MEDIA')])
         #URGH! This is NOT efficient
-        dateclone=filteredtable["d&t"]
-        messageclone=filteredtable["msg"].to_list()
         filteredtable=filteredtable.loc[table["user"]==recapname.get()]
     user=filteredtable["user"].to_list()
     year=filteredtable['d&t'].dt.strftime("%Y").to_list()
@@ -603,12 +604,12 @@ def recapfunc():
     for i in message:
         try:
             firstword=i.split()[0].lower()
+            if firstword in startingwords:
+                startingwords[firstword]+=1
+            else:
+                startingwords[firstword]=1
         except:
             pass
-        if firstword in startingwords:
-            startingwords[firstword]+=1
-        else:
-            startingwords[firstword]=1
     startingwords=dict(sorted(startingwords.items(),key=lambda x: x[1],reverse=True))
     wordcloud2=wc.WordCloud(font_path=kaiti,width=800, height=400,background_color='white',max_words=100,color_func=lambda *args, **kwargs: (15,208,17)).generate_from_frequencies(startingwords)
     startingwords=dict(list(startingwords.items())[:10])
@@ -668,8 +669,10 @@ def recapfunc():
     ax.set_title('Frequently used emojis',fontsize=60)
     ax.invert_yaxis()
     for i,j in enumerate(list(emodict.keys())[:10]):
-        getemoji = plt.imread(imoj.get_img_path(j))
-        im = OffsetImage(getemoji, zoom=0.05)
+        eimg=Image.new("RGBA",(56,56))
+        esurf=ImageDraw.Draw(eimg)
+        esurf.text((0,0),j,font=ImageFont.truetype(resource_path('fonts/apple48.ttf'),48),embedded_color=True)
+        im = OffsetImage(eimg, zoom=0.5)
         im.image.axes = ax
         ab = AnnotationBbox(im, (0,i), frameon=False, pad=0)
         ax.add_artist(ab)
@@ -678,29 +681,32 @@ def recapfunc():
     emograph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
     plt.close()
     
-    #Who starts NOTE do personal too
+    #Who starts
     currdate=0
     firstchats={}
-    for i,t in filteredtable['d&t'].to_dict().items():
+    for i,t in dateclone.to_dict().items():
         if t.date()!=currdate:
-            if filteredtable['user'][i] in firstchats:
-                firstchats[filteredtable['user'][i]]+=1
+            if userclone[i] in firstchats:
+                firstchats[userclone[i]]+=1
             else:
-                firstchats[filteredtable['user'][i]]=1
+                firstchats[userclone[i]]=1
             currdate=t.date()
     firstchats=dict(sorted(firstchats.items(),key=lambda x: x[1],reverse=True))
     #Who ends?
     lastchats={}
     currdate=0
-    for i,t in list(filteredtable['d&t'].to_dict().items())[::-1]:
+    for i,t in list(dateclone.to_dict().items())[::-1]:
         if t.date()!=currdate:
-            if filteredtable['user'][i] in lastchats:
-                lastchats[filteredtable['user'][i]]+=1
+            if userclone[i] in lastchats:
+                lastchats[userclone[i]]+=1
             else:
-                lastchats[filteredtable['user'][i]]=1
+                lastchats[userclone[i]]=1
             currdate=t.date()
     lastchats=dict(sorted(lastchats.items(),key=lambda x: x[1],reverse=True))
     #Graph for first
+    if recapname.get()!='All':
+        firstchats={recapname.get():firstchats[recapname.get()],"Others":sum(firstchats.values())-firstchats[recapname.get()]}
+        lastchats={recapname.get():lastchats[recapname.get()],"Others":sum(firstchats.values())-lastchats[recapname.get()]}
     plt.clf()
     fig,ax=plt.subplots(figsize=(20,10))
     ax.barh(list(firstchats.keys()),list(firstchats.values()),color=(15/255,208/255,17/255))
@@ -895,10 +901,10 @@ def recapfunc():
             drawtext((600,1105),f"{recapname.get()}\nhad {sum(msglen)*100/sum(msglenrank):.1f}% \nof THE TALK ",'small',"center")
         drawtext((2188,500),f"{recapname.get()} \nSpammed \n{emojicount*100/emojirank:.1f}% of \nthe emojis",'small',"center")
         drawtext((2188,2880),f"{list(mediausers.keys())[0]} \nDelivered \n{mediacount*100/mediarank:.1f}% of \nthe media",'small',"center")
-        drawtext((1588,1100),f"The\nLONGEST DAILY STREAK\n{recapname.get()}\nhad was...",'small',"center" )
-        drawtext((1588,1325),f"{list(longeststreaks.values())[0]['maxstreak']}","big","center")
-        drawtext((1588,1500),"days!", "small","center")
-        drawtext((2138,1100),f"From:\n{list(longeststreaks.values())[0]['streakrange'][0].strftime('%Y-%m-%d %H:%M')}\nto\n{list(longeststreaks.values())[0]['streakrange'][1].strftime('%Y-%m-%d %H:%M')}",'small',"center")
+        drawtext((1588,1150),f"The LONGEST DAILY STREAK {recapname.get()} had was...",'small',"center" )
+        drawtext((1588,1225),f"{list(longeststreaks.values())[0]['maxstreak']}","big","center")
+        drawtext((1588,1400),"days!", "small","center")
+        drawtext((1588,1450),f"From:\n{list(longeststreaks.values())[0]['streakrange'][0].strftime('%Y-%m-%d %H:%M')} to {list(longeststreaks.values())[0]['streakrange'][1].strftime('%Y-%m-%d %H:%M')}",'small',"center")
     else:
         drawtext((600,500),f"{list(chatdic)[0]} \nSent most of \nthe messages",'small',"center")
         try:
@@ -929,7 +935,7 @@ def recapfunc():
     interval=datetime.timedelta(0)
     startlong=0
     endlong=0
-    dateandtimelist=filteredtable['d&t'].to_list()
+    dateandtimelist=dateclone.to_list()
     for i in range(len(dateandtimelist)-1):
         if interval<dateandtimelist[i+1]-dateandtimelist[i]:
             interval=dateandtimelist[i+1]-dateandtimelist[i]
@@ -971,8 +977,12 @@ def recapfunc():
     drawtext((400,3140),f"on {hfd}",'small')
     recapimg.paste(messageperdow.resize((800,400)),(800,3235))
     recapimg.paste(datehrgraph.resize((800,400)),(0,4120))
+    drawtext((500,4120),"Look at this heatmap!\n<--","small","center",surface=rcap)
     recapimg.paste(editsgraph.resize((800,400)),(1588,4100))
-    drawtext((1988,4120),f"Looks like {list(editspeople.keys())[0]}\nhad to fix up\nmost of their messages",'small')
+    if len(editspeople)>0:
+        drawtext((1988,4120),f"Looks like {list(editspeople.keys())[0]}\nhad to fix up\nmost of their messages",'small')
+    else:
+        drawtext((1988,4120),f"Looks like everyone's\nmessages are perfect!",'small')
     drawtext((0,3640),f"You had the most conversation on {hfday}",'small')
     recapimg.paste(messageperday.resize((1600,400)),(0,3720))
 
@@ -989,11 +999,15 @@ def recapfunc():
     
 
     #firsts
+    if recapname.get()!='All':
+        drawtext((2188,1150+2245*2),f"Started {firstchats[recapname.get()]*100/sum(firstchats.values()):.1f}%\nof the days","small","center",surface=rcap)
+        drawtext((2188,1750+2245*2),f"Ended {lastchats[recapname.get()]*100/sum(lastchats.values()):.1f}%\nof the days","small","center",surface=rcap)
+    else:
+        drawtext((2188,1150+2245*2),f"Started MOST\n of the days","small","center",surface=rcap)
+        drawtext((2188,1750+2245*2),f"Ended MOST\n of the days","small","center",surface=rcap)
     drawtext((2188,1100+2245*2),f"{list(firstchats.keys())[0]}","small","center",surface=rcap)
-    drawtext((2188,1150+2245*2),f"Started MOST\n of the days","small","center",surface=rcap)
     recapimg.paste(firstgraph.resize((1200,600)),(1588,1100+2245*2))
     drawtext((2188,1700+2245*2),f"{list(lastchats.keys())[0]}","small","center",surface=rcap)
-    drawtext((2188,1750+2245*2),f"Ended MOST\n of the days","small","center",surface=rcap)
     recapimg.paste(lastgraph.resize((1200,600)),(1588,1700+2245*2))
     # drawtext((-20,1000),"Here are some other linguistic statistics","small","center",surface=rcap) #Which has some problems
     # wordlist=set() # NOTE to self, figure out how to define this
@@ -1078,18 +1092,18 @@ def recapfunc():
     drawtext((2100,650+2245*2),f"And ended with:","small","left",surface=rcap)
     # for groups only
     drawline(1700+2245*2+600)
-    drawtext((0,1100+2245*2+1500),f"Here's some group exclusive",'small',surface=rcap)
+    drawtext((0,900+2245*2+1500),f"Here's some group exclusive stats!",'small',surface=rcap)
     if isgroup:
         #Changes
         namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
-        drawtext((0,1100+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
-        drawtext((0,1200+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
-        drawtext((0,1300+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
-        drawtext((0,1400+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
-        drawtext((0,1500+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
+        drawtext((0,1000+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
+        drawtext((0,1000+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
+        drawtext((0,1000+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
+        drawtext((0,1000+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
+        drawtext((0,1000+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
         i=1
         for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
-            drawtext((0,1550+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
+            drawtext((0,1450+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
             i+=1
         
         # Pings
@@ -1112,9 +1126,12 @@ def recapfunc():
         fig.canvas.draw()
         pinggraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
         plt.close()
-        drawtext((2188,1100+2245*2+1500),f"{list(pingcount.keys())[0]}","small","center",surface=rcap)
-        drawtext((2188,1150+2245*2+1500),f"Was pinged 🔔 \nthe most","small","center",surface=rcap)
-        recapimg.paste(pinggraph.resize((1200,600)),(1588,1100+2245*2+1500))
+        if len(pingcount)>0:
+            drawtext((2188,1000+2245*2+1500),f"{list(pingcount.keys())[0]}","small","center",surface=rcap)
+            drawtext((2188,1050+2245*2+1500),f"Was pinged 🔔 \nthe most","small","center",surface=rcap)
+        else:
+            drawtext((2188,1000+2245*2+1500),f"Pretty silent\naround here 👀","small","center",surface=rcap)
+        recapimg.paste(pinggraph.resize((1200,600)),(1588,1000+2245*2+1500))
 
         #Democracy
         polls=filteredtable.loc[filteredtable.type=="POLL"]
@@ -1137,13 +1154,16 @@ def recapfunc():
             #Counts total number of options and votes
             numoptions.append(len(v))
             votes.append(sum(map(int,v)))
-        drawtext((1588,1800+2245*2+1500),f"Yeah! Democracy 🗳","small","center",surface=rcap)
+        if pollcount>0:
+            drawtext((1588,1800+2245*2+1500),f"Yeah! Democracy 🗳","small","center",surface=rcap)
+            drawtext((1588,2000+2245*2+1500),f"This was the most popular option, do you remember this poll?","small","center",surface=rcap)
+            drawtext((1588,2050+2245*2+1500),topoptionpoll,"small","center",surface=rcap)
+            drawtext((1588,2100+2245*2+1500),topoption,"small","center",surface=rcap)
+        else:
+            drawtext((1588,1800+2245*2+1500),f"Not so democratic around here eh? -_-","small","center",surface=rcap)
         drawtext((1588,1850+2245*2+1500),f"A total of {sum(votes)} votes was casted","small","center",surface=rcap)
         drawtext((1588,1900+2245*2+1500),f"across {sum(numoptions)} options","small","center",surface=rcap)
         drawtext((1588,1950+2245*2+1500),f"in {pollcount} polls","small","center",surface=rcap)
-        drawtext((1588,2000+2245*2+1500),f"This was the most popular option, do you remember this poll?","small","center",surface=rcap)
-        drawtext((1588,2050+2245*2+1500),topoptionpoll,"small","center",surface=rcap)
-        drawtext((1588,2100+2245*2+1500),topoption,"small","center",surface=rcap)
 
     # Finishing up
     finalbg=recapimg
@@ -1156,6 +1176,7 @@ def recapfunc():
         complete.config(text=f'Recap of {group} ({recapname.get()}) Complete!')
     complete.grid(row=5,column=0)
     
+
 #tkinter window
 @errorcatcher
 def selectxt(): #more than a file at a time now! Yeah!
