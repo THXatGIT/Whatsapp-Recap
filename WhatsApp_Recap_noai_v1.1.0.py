@@ -88,7 +88,7 @@ root=tk.Tk()
 # get images
 mascots=[ImageTk.PhotoImage(Image.open(resource_path(f"mascot/Whatsapp Recap Mascot{i}.png")).resize((90,78))) for i in range(1,6)]
 root.wm_iconphoto(True, mascots[0])
-root.title('WhatsApp Recap noai v1.2.0-beta2.1')
+root.title('WhatsApp Recap noai v1.3.0-beta1')
 root.geometry('1920x1080')
 table=None
 txtfile=''
