@@ -36,9 +36,9 @@ This program takes in a WhatsApp text file and generates an image of a summary o
 
 - Graph of top emojis used per person
 
-- Top 3 Longest Word Used (Seldom accurate)
+- ~~Top 3 Longest Word Used (Seldom accurate)~~ (Removed)
 
-- Count of unique words used (Seldom accurate)
+- ~~Count of unique words used (Seldom accurate)~~ (Removed)
 
 - Count of Emojis used
 
@@ -60,10 +60,25 @@ This program takes in a WhatsApp text file and generates an image of a summary o
 
 - First and last message of the longest chain
 
-- Count of unique characters used
+- ~~Count of unique characters used~~ (Removed)
 
 - Count of punctuations used.
 
+- Graph of punctuations used
+
+- Heatmap of chats by day of week and hour
+
+- Edits made per person
+
+- Chat Starters and Chat Enders
+
+- Word cloud of First words used
+
+**Group exclusive features** (NEW)
+- Number of Descriptions, Icons and Name changes
+- History of Name changes
+- Graph of Pings made to whom
+- Polls Statistics with Most popular poll and options
 
 
 # **Filters:**
