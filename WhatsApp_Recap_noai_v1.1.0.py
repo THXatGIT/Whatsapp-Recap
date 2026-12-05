@@ -31,6 +31,7 @@ from matplotlib.offsetbox import OffsetImage,AnnotationBbox
 import wordcloud as wc
 from PIL import Image,ImageDraw,ImageFont,ImageTk
 import tkinter as tk
+from tkinter import ttk
 from tkinter import filedialog
 from tkinter import messagebox
 import ctypes
@@ -1097,10 +1098,10 @@ def recapfunc():
         #Changes
         namechange=systemtable.loc[systemtable.msg.str.match('.+"[^"]+"$')]
         drawtext((0,1000+2245*2+1500),f"Times change, and so did your chat",'small',surface=rcap)
-        drawtext((0,1000+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
-        drawtext((0,1000+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
-        drawtext((0,1000+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
-        drawtext((0,1000+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
+        drawtext((0,1100+2245*2+1500),f"The description was changed {len(systemtable.loc[systemtable.msg.str.contains('changed the group description')])} times...",'small',surface=rcap)
+        drawtext((0,1200+2245*2+1500),f"The icon was changed {len(systemtable.loc[systemtable.msg.str.contains('pinned')])} times...",'small',surface=rcap)
+        drawtext((0,1300+2245*2+1500),f"and there exists a total of {len(namechange)} names for this chat",'small',surface=rcap)
+        drawtext((0,1400+2245*2+1500),f"Do you still remember them?",'small',surface=rcap)
         i=1
         for m,d in list(zip(namechange.msg.to_list(),namechange['d&t'].to_list())):
             drawtext((0,1450+i*50+2245*2+1500),f"""{re.findall('"[^"]+"$',m)[0]}     {d}""","small",surface=rcap)
@@ -1127,11 +1128,11 @@ def recapfunc():
         pinggraph=Image.fromarray(np.array(fig.canvas.renderer.buffer_rgba()))
         plt.close()
         if len(pingcount)>0:
-            drawtext((2188,1000+2245*2+1500),f"{list(pingcount.keys())[0]}","small","center",surface=rcap)
-            drawtext((2188,1050+2245*2+1500),f"Was pinged 🔔 \nthe most","small","center",surface=rcap)
+            drawtext((2188,1000+2245*2+1400),f"{list(pingcount.keys())[0]}","small","center",surface=rcap)
+            drawtext((2188,1050+2245*2+1400),f"Was pinged 🔔 \nthe most","small","center",surface=rcap)
         else:
-            drawtext((2188,1000+2245*2+1500),f"Pretty silent\naround here 👀","small","center",surface=rcap)
-        recapimg.paste(pinggraph.resize((1200,600)),(1588,1000+2245*2+1500))
+            drawtext((2188,1000+2245*2+1400),f"Pretty silent\naround here 👀","small","center",surface=rcap)
+        recapimg.paste(pinggraph.resize((1200,600)),(1588,1000+2245*2+1400))
 
         #Democracy
         polls=filteredtable.loc[filteredtable.type=="POLL"]
@@ -1155,15 +1156,15 @@ def recapfunc():
             numoptions.append(len(v))
             votes.append(sum(map(int,v)))
         if pollcount>0:
-            drawtext((1588,1800+2245*2+1500),f"Yeah! Democracy 🗳","small","center",surface=rcap)
-            drawtext((1588,2000+2245*2+1500),f"This was the most popular option, do you remember this poll?","small","center",surface=rcap)
-            drawtext((1588,2050+2245*2+1500),topoptionpoll,"small","center",surface=rcap)
-            drawtext((1588,2100+2245*2+1500),topoption,"small","center",surface=rcap)
+            drawtext((1588,1800+2245*2+1400),f"Yeah! Democracy 🗳","small","center",surface=rcap)
+            drawtext((1588,2000+2245*2+1400),f"This was the most popular option, do you remember this poll?","small","center",surface=rcap)
+            drawtext((1588,2050+2245*2+1400),topoptionpoll,"small","center",surface=rcap)
+            drawtext((1588,2100+2245*2+1400),topoption,"small","center",surface=rcap)
         else:
-            drawtext((1588,1800+2245*2+1500),f"Not so democratic around here eh? -_-","small","center",surface=rcap)
-        drawtext((1588,1850+2245*2+1500),f"A total of {sum(votes)} votes was casted","small","center",surface=rcap)
-        drawtext((1588,1900+2245*2+1500),f"across {sum(numoptions)} options","small","center",surface=rcap)
-        drawtext((1588,1950+2245*2+1500),f"in {pollcount} polls","small","center",surface=rcap)
+            drawtext((1588,1800+2245*2+1400),f"Not so democratic around here eh? -_-","small","center",surface=rcap)
+        drawtext((1588,1850+2245*2+1400),f"A total of {sum(votes)} votes was casted","small","center",surface=rcap)
+        drawtext((1588,1900+2245*2+1400),f"across {sum(numoptions)} options","small","center",surface=rcap)
+        drawtext((1588,1950+2245*2+1400),f"in {pollcount} polls","small","center",surface=rcap)
 
     # Finishing up
     finalbg=recapimg
@@ -1218,10 +1219,11 @@ def selectxt(): #more than a file at a time now! Yeah!
         names=['All']+sorted(names)
         recapname.set('All')
         #IDK how, but it works
-        namefilter['menu'].delete(0, 'end')
+        # namefilter['menu'].delete(0, 'end')
         # Insert list of new options (tk._setit hooks them up to var)
-        for i in names:
-            namefilter['menu'].add_command(label=i, command=tk._setit(recapname, i))
+        # for i in names:
+            # namefilter['menu'].add_command(label=i, command=tk._setit(recapname, i))
+        namefilter.config(values=names)
         return txtfile # What was this for?
 @errorcatcher
 def imgshow():
@@ -1287,8 +1289,9 @@ def showinstructions():
     7. Wait 3s
     8. Now your WhatsApp Recap is ready! 
     9. Press 'Preview Image' to see the recap
-    10. Press 'Save Recap' to save the recap into the computer if you like it :D
-
+    10. Press 'Save Recap' to save the recap into the computer if you like it :D"""
+    ,justify='left',font=(canvafont,10),fg='#0fd012')
+    Instructions2=tk.Label(frameinframe,text="""
     Additional Settings:
     There are 4 different setting:
     Name, Overall, Previous and Custom
@@ -1325,9 +1328,10 @@ def showinstructions():
     Less recent dates at the top, more recent dates at the bottom
     Ensure both catergories are filled if the range functions are selected.
     """
-    ,justify='left',font=(canvafont,15),fg='#0fd012')
-    Instructions_heading.grid()
-    Instructions.grid()
+    ,justify='left',font=(canvafont,10),fg='#0fd012')
+    Instructions_heading.grid(column=0,row=0,columnspan=2)
+    Instructions.grid(column=0,row=1,sticky='n')
+    Instructions2.grid(column=1,row=1)
 
 Instructbutton=tk.Button(root,text='Show Instructions',command=showinstructions)
 Instructbutton.grid(row=9,column=1,columnspan=4)
@@ -1460,7 +1464,8 @@ year_header=tk.Label(root,text="Year")
 month_header=tk.Label(root,text="Month")
 day_header=tk.Label(root,text="Day")
 hour_header=tk.Label(root,text="Hour")
-namefilter=tk.OptionMenu(root,recapname, "All")
+namefilter=ttk.Combobox(root,textvariable=recapname)
+namefilter.set("All")
 yearfilter=tk.OptionMenu(root,recapyear,*years)
 monthfilter=tk.OptionMenu(root,recapmonth,*months)
 dayfilter=tk.OptionMenu(root,recapday,*days)
