@@ -462,7 +462,7 @@ def recapfunc():
     #still have to filter because regex is not complete.
     linklist=list(filter(lambda x: '@' not in x,linklist))
     # Filter out invalid top level domains for accuracy
-    with open('tlds-alpha-by-domain.txt', 'r') as f:
+    with open(resource_path('tlds-alpha-by-domain.txt'), 'r') as f:
         tld=f.read().splitlines()
 
     #TODO Count total number of links too. Wonder why I forgot that
